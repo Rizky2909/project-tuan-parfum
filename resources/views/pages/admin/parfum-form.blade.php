@@ -79,7 +79,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="form-label">Harga (Rp)</label>
-            <input type="number" name="harga" required min="0" step="1000"
+            <input type="number" name="harga" required min="0" step="1"
                    value="{{ old('harga', $parfum->harga ?? 500000) }}"
                    placeholder="650000"
                    class="form-control">
