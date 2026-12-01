@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Daftar Akun – Tuan Parfum')
+@section('hideFooter', true)
 
 @section('content')
 <div class="flex items-center justify-center py-8">

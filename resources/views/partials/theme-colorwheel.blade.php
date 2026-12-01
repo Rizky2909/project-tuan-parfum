@@ -4,49 +4,28 @@
           id="tp-cw-toggle"
           aria-expanded="false"
           aria-controls="tp-cw-popover"
-          title="Ubah Warna Background atau Navbar"
+          title="Ubah Warna Background"
           class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#101623] border border-[#C9A227]/60 hover:border-[#DFB942] text-[#E8ECF2] text-[11px] font-semibold tracking-wider uppercase shadow-sm transition-all cursor-pointer select-none">
     <span class="tp-colorwheel-icon w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full border border-white/40 flex items-center justify-center shrink-0">
       <span class="w-1.5 h-1.5 rounded-full bg-[#101623]"></span>
     </span>
-    <span class="hidden sm:inline">Warna</span>
-    <span class="flex items-center gap-1 pl-0.5 border-l border-white/15">
-      <span id="tp-cw-dot-bg" class="w-2.5 h-2.5 rounded-full border border-white/40" style="background-color: #0A0E17;" title="Warna Background"></span>
-      <span id="tp-cw-dot-nav" class="w-2.5 h-2.5 rounded-full border border-white/40" style="background-color: #0D121D;" title="Warna Navbar"></span>
-    </span>
+    <span class="hidden sm:inline">Background</span>
+    <span id="tp-cw-dot-bg" class="w-3 h-3 rounded-full border border-white/40 shrink-0" style="background-color: #0A0E17;" title="Warna Background Saat Ini"></span>
   </button>
 
   <!-- Popover Color Wheel -->
   <div id="tp-cw-popover"
        role="dialog"
-       aria-label="Pengaturan Warna Background dan Navbar"
-       class="hidden fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2.5 w-[290px] sm:w-[308px] rounded-sm bg-[#101623] border border-[#C9A227]/50 shadow-2xl p-4 z-[120] text-[#E8ECF2] normal-case tracking-normal">
+       aria-label="Pengaturan Warna Background"
+       class="hidden fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2.5 w-[290px] sm:w-[304px] rounded-sm bg-[#101623] border border-[#C9A227]/50 shadow-2xl p-4 z-[120] text-[#E8ECF2] normal-case tracking-normal">
 
     <!-- Header Popover -->
-    <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-white/10">
+    <div class="flex items-center justify-between pb-2.5 mb-3.5 border-b border-white/10">
       <div class="flex items-center gap-2">
         <span class="tp-colorwheel-icon w-3.5 h-3.5 rounded-full border border-white/40 inline-block"></span>
-        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-white">Color Wheel Tema</span>
+        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-white">Warna Background</span>
       </div>
       <button type="button" id="tp-cw-close" class="text-[#A0AAB9] hover:text-white text-lg leading-none px-1 cursor-pointer" aria-label="Tutup">&times;</button>
-    </div>
-
-    <!-- Pilihan Target: Background atau Navbar -->
-    <div class="grid grid-cols-2 gap-2 mb-3.5" role="tablist">
-      <button type="button"
-              id="tp-cw-tab-bg"
-              data-target="bg"
-              class="tp-cw-tab flex items-center justify-center gap-2 px-3 py-2 rounded-sm text-xs font-semibold border transition-all cursor-pointer">
-        <span id="tp-cw-tab-dot-bg" class="w-3 h-3 rounded-full border border-white/50 shrink-0"></span>
-        <span>Background</span>
-      </button>
-      <button type="button"
-              id="tp-cw-tab-navbar"
-              data-target="navbar"
-              class="tp-cw-tab flex items-center justify-center gap-2 px-3 py-2 rounded-sm text-xs font-semibold border transition-all cursor-pointer">
-        <span id="tp-cw-tab-dot-nav" class="w-3 h-3 rounded-full border border-white/50 shrink-0"></span>
-        <span>Navbar</span>
-      </button>
     </div>
 
     <!-- Area Color Wheel (Canvas Bulat) -->
@@ -113,14 +92,10 @@
     </div>
 
     <!-- Aksi Reset -->
-    <div class="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
-      <button type="button" id="tp-cw-reset-active"
-              class="px-2.5 py-1.5 rounded-sm border border-white/15 hover:border-[#C9A227] text-[11px] font-medium text-[#A0AAB9] hover:text-white transition-colors cursor-pointer">
-        Reset Pilihan Ini
-      </button>
-      <button type="button" id="tp-cw-reset-all"
-              class="px-2.5 py-1.5 rounded-sm border border-red-500/30 hover:border-red-400 text-[11px] font-medium text-[#F87171] hover:text-white transition-colors cursor-pointer">
-        Reset Semua
+    <div class="pt-2.5 border-t border-white/10 flex justify-end">
+      <button type="button" id="tp-cw-reset"
+              class="w-full px-3 py-1.5 rounded-sm border border-white/15 hover:border-[#C9A227] text-[11px] font-semibold uppercase tracking-wider text-[#A0AAB9] hover:text-white transition-colors cursor-pointer">
+        Reset ke Warna Default
       </button>
     </div>
 
@@ -130,13 +105,11 @@
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const STORAGE_KEY = 'tp_theme_colors_v1';
-    const DEFAULTS = { bg: '#0A0E17', navbar: '#0D121D' };
+    const DEFAULT_BG = '#0A0E17';
 
     const toggleBtn = document.getElementById('tp-cw-toggle');
     const popover = document.getElementById('tp-cw-popover');
     const closeBtn = document.getElementById('tp-cw-close');
-    const tabBg = document.getElementById('tp-cw-tab-bg');
-    const tabNavbar = document.getElementById('tp-cw-tab-navbar');
     const canvas = document.getElementById('tp-cw-canvas');
     const thumb = document.getElementById('tp-cw-thumb');
     const brightnessInput = document.getElementById('tp-cw-brightness');
@@ -146,11 +119,7 @@
     const nativeInput = document.getElementById('tp-cw-native');
     const nativeBg = document.getElementById('tp-cw-native-bg');
     const dotBg = document.getElementById('tp-cw-dot-bg');
-    const dotNav = document.getElementById('tp-cw-dot-nav');
-    const tabDotBg = document.getElementById('tp-cw-tab-dot-bg');
-    const tabDotNav = document.getElementById('tp-cw-tab-dot-nav');
-    const resetActiveBtn = document.getElementById('tp-cw-reset-active');
-    const resetAllBtn = document.getElementById('tp-cw-reset-all');
+    const resetBtn = document.getElementById('tp-cw-reset');
 
     if (!toggleBtn || !popover || !canvas) return;
 
@@ -159,34 +128,30 @@
     const CENTER = SIZE / 2;
     const RADIUS = CENTER - 2;
 
-    let activeTarget = 'bg';
     let currentHsv = { h: 222, s: 0.56, v: 0.09 };
     let userAdjustedBrightness = false;
     let wheelDrawn = false;
-    let savedColors = loadColors();
+    let savedBg = loadBgColor();
 
-    function loadColors() {
+    function loadBgColor() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        return {
-          bg: /^#[0-9a-fA-F]{6}$/.test(raw.bg) ? raw.bg.toUpperCase() : null,
-          navbar: /^#[0-9a-fA-F]{6}$/.test(raw.navbar) ? raw.navbar.toUpperCase() : null,
-        };
+        return /^#[0-9a-fA-F]{6}$/.test(raw.bg) ? raw.bg.toUpperCase() : null;
       } catch (e) {
-        return { bg: null, navbar: null };
+        return null;
       }
     }
 
     function saveAndApply() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedColors));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ bg: savedBg }));
       } catch (e) {
         // Abaikan jika storage penuh
       }
       if (typeof window.__tpApplyThemeColors === 'function') {
-        window.__tpApplyThemeColors(savedColors);
+        window.__tpApplyThemeColors({ bg: savedBg });
       }
-      syncSwatches();
+      dotBg.style.backgroundColor = savedBg || DEFAULT_BG;
     }
 
     function hsvToRgb(h, s, v) {
@@ -288,37 +253,19 @@
       nativeBg.style.backgroundColor = hex;
     }
 
-    function syncSwatches() {
-      const effectiveBg = savedColors.bg || DEFAULTS.bg;
-      const effectiveNav = savedColors.navbar || DEFAULTS.navbar;
-      dotBg.style.backgroundColor = effectiveBg;
-      tabDotBg.style.backgroundColor = effectiveBg;
-      dotNav.style.backgroundColor = effectiveNav;
-      tabDotNav.style.backgroundColor = effectiveNav;
-    }
-
-    function setActiveTab(target) {
-      activeTarget = target;
-      const isBg = target === 'bg';
-
-      tabBg.className = `tp-cw-tab flex items-center justify-center gap-2 px-3 py-2 rounded-sm text-xs font-semibold border transition-all cursor-pointer ${
-        isBg ? 'bg-[#C9A227]/20 border-[#C9A227] text-white' : 'bg-[#0A0E17] border-white/10 text-[#A0AAB9] hover:text-white'
-      }`;
-      tabNavbar.className = `tp-cw-tab flex items-center justify-center gap-2 px-3 py-2 rounded-sm text-xs font-semibold border transition-all cursor-pointer ${
-        !isBg ? 'bg-[#C9A227]/20 border-[#C9A227] text-white' : 'bg-[#0A0E17] border-white/10 text-[#A0AAB9] hover:text-white'
-      }`;
-
-      const hex = savedColors[target] || DEFAULTS[target];
+    function syncWheelState() {
+      const hex = savedBg || DEFAULT_BG;
       userAdjustedBrightness = false;
       currentHsv = hexToHsv(hex);
       drawWheel();
       updateThumbAndSlider();
       syncInputsFromHex(hex);
+      dotBg.style.backgroundColor = hex;
     }
 
-    function applyHexToActiveTarget(hex) {
+    function applyHex(hex) {
       const normalized = hex.toUpperCase();
-      savedColors[activeTarget] = normalized;
+      savedBg = normalized;
       syncInputsFromHex(normalized);
       saveAndApply();
     }
@@ -341,14 +288,13 @@
       }
 
       updateThumbAndSlider();
-      applyHexToActiveTarget(hsvToHex(currentHsv.h, currentHsv.s, currentHsv.v));
+      applyHex(hsvToHex(currentHsv.h, currentHsv.s, currentHsv.v));
     }
 
-    // Event: Buka / tutup popover
     function openPopover() {
       popover.classList.remove('hidden');
       toggleBtn.setAttribute('aria-expanded', 'true');
-      setActiveTab(activeTarget);
+      syncWheelState();
     }
 
     function closePopover() {
@@ -376,11 +322,6 @@
       }
     });
 
-    // Event: Tab Background / Navbar
-    tabBg.addEventListener('click', () => setActiveTab('bg'));
-    tabNavbar.addEventListener('click', () => setActiveTab('navbar'));
-
-    // Event: Drag / Klik pada Color Wheel Canvas
     let dragging = false;
     canvas.addEventListener('pointerdown', (e) => {
       dragging = true;
@@ -393,15 +334,13 @@
     canvas.addEventListener('pointerup', () => { dragging = false; });
     canvas.addEventListener('pointercancel', () => { dragging = false; });
 
-    // Event: Slider kecerahan
     brightnessInput.addEventListener('input', () => {
       userAdjustedBrightness = true;
       currentHsv.v = Number(brightnessInput.value) / 100;
       updateThumbAndSlider();
-      applyHexToActiveTarget(hsvToHex(currentHsv.h, currentHsv.s, currentHsv.v));
+      applyHex(hsvToHex(currentHsv.h, currentHsv.s, currentHsv.v));
     });
 
-    // Event: Input Hex manual
     hexInput.addEventListener('input', () => {
       let val = hexInput.value.trim();
       if (val && !val.startsWith('#')) val = '#' + val;
@@ -409,7 +348,7 @@
         const upper = val.toUpperCase();
         currentHsv = hexToHsv(upper);
         updateThumbAndSlider();
-        savedColors[activeTarget] = upper;
+        savedBg = upper;
         if (previewSwatch) previewSwatch.style.backgroundColor = upper;
         nativeInput.value = upper;
         nativeBg.style.backgroundColor = upper;
@@ -417,41 +356,28 @@
       }
     });
 
-    // Event: Pemilih warna bawaan browser
     nativeInput.addEventListener('input', () => {
       const upper = nativeInput.value.toUpperCase();
       currentHsv = hexToHsv(upper);
-      drawWheel();
       updateThumbAndSlider();
-      applyHexToActiveTarget(upper);
+      applyHex(upper);
     });
 
-    // Event: Preset cepat
     popover.querySelectorAll('.tp-cw-preset').forEach((btn) => {
       btn.addEventListener('click', () => {
         const hex = btn.getAttribute('data-preset').toUpperCase();
         currentHsv = hexToHsv(hex);
-        drawWheel();
         updateThumbAndSlider();
-        applyHexToActiveTarget(hex);
+        applyHex(hex);
       });
     });
 
-    // Event: Reset
-    resetActiveBtn.addEventListener('click', () => {
-      savedColors[activeTarget] = null;
+    resetBtn.addEventListener('click', () => {
+      savedBg = null;
       saveAndApply();
-      setActiveTab(activeTarget);
+      syncWheelState();
     });
 
-    resetAllBtn.addEventListener('click', () => {
-      savedColors = { bg: null, navbar: null };
-      saveAndApply();
-      setActiveTab(activeTarget);
-    });
-
-    // Inisialisasi awal
-    syncSwatches();
-    setActiveTab('bg');
+    syncWheelState();
   });
 </script>

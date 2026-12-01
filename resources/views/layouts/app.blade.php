@@ -24,7 +24,7 @@
 <body class="bg-[#0A0E17] text-[#E6E9EF] font-sans antialiased min-h-screen flex flex-col selection:bg-[#C9A227] selection:text-[#0A0E17]">
 
   <!-- Header / Navigation (Solid matte luxury) -->
-  <header class="tp-navbar sticky top-0 z-50 bg-[#0D121D]/98 border-b border-[#C9A227]/30 shadow-md">
+  <header class="sticky top-0 z-50 bg-[#0D121D]/98 border-b border-[#C9A227]/30 shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20">
 
@@ -129,7 +129,7 @@
     </div>
 
     <!-- Mobile Dropdown Navigation -->
-    <div id="mobile-menu" class="tp-navbar-drawer hidden md:hidden border-t border-[#C9A227]/20 bg-[#0D121D] px-4 pt-3 pb-6 space-y-3 animate-subtle-in">
+    <div id="mobile-menu" class="hidden md:hidden border-t border-[#C9A227]/20 bg-[#0D121D] px-4 pt-3 pb-6 space-y-3 animate-subtle-in">
 
       <!-- Tombol Admin Mobile (Section 3.2 Dokumentasi) -->
       @if(Auth::check() && Auth::user()->role === 'admin')
@@ -236,6 +236,7 @@
     </div>
   </main>
 
+  @sectionMissing('hideFooter')
   <!-- Footer (Solid matte dark luxury) -->
   <footer class="tp-footer bg-[#0A0E17] border-t border-[#C9A227]/30 text-[#9AA3B2] mt-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -312,6 +313,7 @@
       </div>
     </div>
   </footer>
+  @endif
 
   <!-- Mobile Menu Script -->
   <script>

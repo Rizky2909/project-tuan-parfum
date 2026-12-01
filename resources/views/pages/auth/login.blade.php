@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Masuk – Tuan Parfum')
+@section('hideFooter', true)
 
 @section('content')
 <div class="flex items-center justify-center py-8">
@@ -67,23 +68,6 @@
           Masuk Sekarang
         </button>
       </form>
-
-      <!-- Kredensial Pengujian Akun Mahasiswa / Demo (Sesuai Dokumentasi 3.3) -->
-      <div class="mt-6 p-3.5 rounded-sm bg-[#161E2E] border border-white/5 text-[11px] text-[#A0AAB9] space-y-1.5">
-        <p class="text-[#C9A227] font-semibold uppercase tracking-wider text-[10px]">Akun Pengujian Demo:</p>
-        <div class="flex justify-between border-b border-white/5 pb-1">
-          <span>Admin: <strong class="text-white">admin</strong></span>
-          <span>Password: <strong class="text-white">admin</strong></span>
-        </div>
-        <div class="flex justify-between border-b border-white/5 pb-1">
-          <span>Kurir: <strong class="text-white">kurir@tuanparfum.com</strong></span>
-          <span>Password: <strong class="text-white">kurir</strong></span>
-        </div>
-        <div class="flex justify-between">
-          <span>Pelanggan: <strong class="text-white">pelanggan@tuanparfum.com</strong></span>
-          <span>Password: <strong class="text-white">123</strong></span>
-        </div>
-      </div>
 
       <!-- Footer Links -->
       <div class="mt-6 pt-5 border-t border-white/10 text-center text-xs text-[#A0AAB9]">

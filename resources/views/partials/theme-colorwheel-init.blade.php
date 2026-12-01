@@ -1,37 +1,11 @@
 <style id="tp-theme-colorwheel-styles">
-  /* Override Background & Navbar saat pengguna memilih warna kustom */
+  /* Override Background saat pengguna memilih warna kustom */
   html[data-tp-custom-bg="1"] body {
     background-color: var(--tp-bg-color) !important;
   }
 
   html[data-tp-custom-bg="1"] footer.tp-footer {
     background-color: var(--tp-bg-color) !important;
-  }
-
-  html[data-tp-custom-navbar="1"] .tp-navbar,
-  html[data-tp-custom-navbar="1"] .tp-navbar-drawer {
-    background-color: var(--tp-navbar-color) !important;
-  }
-
-  /* Penyesuaian kontras otomatis saat warna Navbar terang */
-  html[data-tp-navbar-tone="light"] .tp-navbar,
-  html[data-tp-navbar-tone="light"] .tp-navbar-drawer {
-    border-color: rgba(17, 24, 39, 0.16) !important;
-  }
-
-  html[data-tp-navbar-tone="light"] .tp-navbar a:not(.bg-\[\#C9A227\]):not(.bg-\[\#60A5FA\]):not(#tp-cw-popover *),
-  html[data-tp-navbar-tone="light"] .tp-navbar button:not(#tp-cw-toggle):not(#tp-cw-popover *),
-  html[data-tp-navbar-tone="light"] .tp-navbar span:not(.bg-\[\#C9A227\]):not(#tp-cw-toggle *):not(#tp-cw-popover *),
-  html[data-tp-navbar-tone="light"] .tp-navbar strong:not(#tp-cw-popover *),
-  html[data-tp-navbar-tone="light"] .tp-navbar-drawer a:not(.bg-\[\#C9A227\]),
-  html[data-tp-navbar-tone="light"] .tp-navbar-drawer button,
-  html[data-tp-navbar-tone="light"] .tp-navbar-drawer span:not(.bg-\[\#C9A227\]) {
-    color: #111827 !important;
-  }
-
-  html[data-tp-navbar-tone="light"] .tp-navbar .text-\[\#C9A227\]:not(#tp-cw-toggle *):not(#tp-cw-popover *),
-  html[data-tp-navbar-tone="light"] .tp-navbar-drawer .text-\[\#C9A227\] {
-    color: #8A6508 !important;
   }
 
   /* Penyesuaian kontras otomatis saat warna Background terang (tanpa mengubah kartu gelap) */
@@ -96,7 +70,6 @@
     window.__tpApplyThemeColors = function (colors) {
       const root = document.documentElement;
       const bg = colors && /^#[0-9a-fA-F]{6}$/.test(colors.bg) ? colors.bg : null;
-      const navbar = colors && /^#[0-9a-fA-F]{6}$/.test(colors.navbar) ? colors.navbar : null;
 
       if (bg) {
         root.style.setProperty('--tp-bg-color', bg);
@@ -106,16 +79,6 @@
         root.style.removeProperty('--tp-bg-color');
         root.removeAttribute('data-tp-custom-bg');
         root.removeAttribute('data-tp-bg-tone');
-      }
-
-      if (navbar) {
-        root.style.setProperty('--tp-navbar-color', navbar);
-        root.setAttribute('data-tp-custom-navbar', '1');
-        root.setAttribute('data-tp-navbar-tone', getTone(navbar));
-      } else {
-        root.style.removeProperty('--tp-navbar-color');
-        root.removeAttribute('data-tp-custom-navbar');
-        root.removeAttribute('data-tp-navbar-tone');
       }
     };
 
