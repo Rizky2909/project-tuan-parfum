@@ -32,7 +32,8 @@
   @endif
 
   <!-- Form -->
-  <form action="{{ isset($parfum) ? route('admin.parfum.update', $parfum->id) : route('admin.parfum.store') }}"
+  <form id="parfum-form"
+        action="{{ isset($parfum) ? route('admin.parfum.update', $parfum->id) : route('admin.parfum.store') }}"
         method="POST"
         enctype="multipart/form-data"
         class="reveal-on-scroll card-luxury p-6 sm:p-8 rounded-sm space-y-6">
@@ -144,7 +145,7 @@
 
     <!-- Actions -->
     <div class="pt-6 border-t border-white/10 flex items-center gap-4">
-      <button type="submit" class="btn-gold px-8 py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] shadow-md">
+      <button type="submit" id="parfum-submit-btn" class="btn-gold px-8 py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] shadow-md">
         {{ isset($parfum) ? 'Perbarui Data Parfum' : 'Simpan Koleksi Parfum' }}
       </button>
       <a href="{{ route('admin.parfum') }}" class="px-6 py-3 rounded-sm border border-white/10 text-xs font-semibold uppercase tracking-[0.16em] text-[#9AA3B2] hover:text-white transition-colors">
@@ -155,4 +156,24 @@
   </form>
 
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('parfum-form');
+    const submitBtn = document.getElementById('parfum-submit-btn');
+    if (!form || !submitBtn) return;
+
+    let isSubmitting = false;
+    form.addEventListener('submit', (event) => {
+      if (isSubmitting) {
+        event.preventDefault();
+        return;
+      }
+      isSubmitting = true;
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+      submitBtn.textContent = 'Menyimpan...';
+    });
+  });
+</script>
 @endsection

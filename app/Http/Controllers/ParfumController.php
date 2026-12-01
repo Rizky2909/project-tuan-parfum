@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Parfum;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ParfumController extends Controller
 {
@@ -33,34 +36,20 @@ class ParfumController extends Controller
     public function store(Request $request)
     {
         // 1. Validasi data input form
-        $validatedData = $request->validate([
-            'nama'      => 'required|string|max:255',
-            'kategori'  => 'required|string',
-            'volume'    => 'required|integer|min:1',
-            'harga'     => 'required|numeric|min:0',
-            'stok'      => 'required|integer|min:0',
-            'deskripsi' => 'nullable|string',
-            'foto'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-        ], [
-            'nama.required'     => 'Nama parfum wajib diisi.',
-            'kategori.required' => 'Pilih kategori wewangian.',
-            'harga.required'    => 'Harga parfum wajib diisi.',
-            'stok.required'     => 'Jumlah stok wajib diisi.',
-        ]);
+        $validatedData = $this->validateParfum($request);
 
-        // 2. Upload file foto jika admin mengunggahnya
-        if ($request->hasFile('foto')) {
-            $file = $request->file('foto');
-            $fileName = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('images/parfums'), $fileName);
-            $validatedData['foto'] = 'images/parfums/' . $fileName;
-        } else {
-            // Jika kosong, set null agar background golden luxury default yang tampil
-            $validatedData['foto'] = null;
-        }
+        // 2. Kunci sementara kombinasi unik agar double-click / request paralel tidak membuat data ganda
+        $lockKey = $this->parfumLockKey($validatedData['nama'], $validatedData['kategori'], (int) $validatedData['volume']);
 
-        // 3. Simpan data ke tabel parfums
-        Parfum::create($validatedData);
+        Cache::lock($lockKey, 10)->block(5, function () use ($request, &$validatedData) {
+            $this->ensureUniqueParfum($validatedData['nama'], $validatedData['kategori'], (int) $validatedData['volume']);
+
+            // Upload file foto jika admin mengunggahnya
+            $validatedData['foto'] = $this->uploadFoto($request);
+
+            // Simpan data ke tabel parfums
+            Parfum::create($validatedData);
+        });
 
         return redirect()->route('admin.parfum')
             ->with('success', 'Produk wewangian "' . $validatedData['nama'] . '" berhasil ditambahkan.');
@@ -81,7 +70,35 @@ class ParfumController extends Controller
     public function update(Request $request, $id)
     {
         $parfum = Parfum::findOrFail($id);
+        $validatedData = $this->validateParfum($request);
 
+        $lockKey = $this->parfumLockKey($validatedData['nama'], $validatedData['kategori'], (int) $validatedData['volume']);
+
+        Cache::lock($lockKey, 10)->block(5, function () use ($request, $parfum, &$validatedData) {
+            $this->ensureUniqueParfum(
+                $validatedData['nama'],
+                $validatedData['kategori'],
+                (int) $validatedData['volume'],
+                $parfum->id
+            );
+
+            $uploadedFoto = $this->uploadFoto($request);
+            if ($uploadedFoto !== null) {
+                $validatedData['foto'] = $uploadedFoto;
+            }
+
+            $parfum->update($validatedData);
+        });
+
+        return redirect()->route('admin.parfum')
+            ->with('success', 'Data parfum berhasil diperbarui.');
+    }
+
+    /**
+     * Validasi dan normalisasi input parfum.
+     */
+    private function validateParfum(Request $request): array
+    {
         $validatedData = $request->validate([
             'nama'      => 'required|string|max:255',
             'kategori'  => 'required|string',
@@ -90,19 +107,62 @@ class ParfumController extends Controller
             'stok'      => 'required|integer|min:0',
             'deskripsi' => 'nullable|string',
             'foto'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ], [
+            'nama.required'     => 'Nama parfum wajib diisi.',
+            'kategori.required' => 'Pilih kategori wewangian.',
+            'harga.required'    => 'Harga parfum wajib diisi.',
+            'stok.required'     => 'Jumlah stok wajib diisi.',
         ]);
 
-        if ($request->hasFile('foto')) {
-            $file = $request->file('foto');
-            $fileName = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('images/parfums'), $fileName);
-            $validatedData['foto'] = 'images/parfums/' . $fileName;
+        $validatedData['nama'] = trim($validatedData['nama']);
+        $validatedData['kategori'] = trim($validatedData['kategori']);
+
+        return $validatedData;
+    }
+
+    /**
+     * Pastikan tidak ada parfum duplikat dengan nama, kategori, dan volume yang sama.
+     */
+    private function ensureUniqueParfum(string $nama, string $kategori, int $volume, ?int $ignoreId = null): void
+    {
+        $normalizedName = Str::lower(trim($nama));
+
+        $exists = Parfum::query()
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->where('kategori', $kategori)
+            ->where('volume', $volume)
+            ->get(['id', 'nama'])
+            ->contains(fn (Parfum $item) => Str::lower(trim($item->nama)) === $normalizedName);
+
+        if ($exists) {
+            throw ValidationException::withMessages([
+                'nama' => 'Parfum "' . $nama . '" (' . $kategori . ', ' . $volume . ' ml) sudah terdaftar di katalog.',
+            ]);
+        }
+    }
+
+    /**
+     * Kunci cache untuk mencegah race condition saat menyimpan parfum yang sama bersamaan.
+     */
+    private function parfumLockKey(string $nama, string $kategori, int $volume): string
+    {
+        return 'parfum-write:' . sha1(Str::lower(trim($nama)) . '|' . $kategori . '|' . $volume);
+    }
+
+    /**
+     * Unggah foto parfum jika ada pada request.
+     */
+    private function uploadFoto(Request $request): ?string
+    {
+        if (! $request->hasFile('foto')) {
+            return null;
         }
 
-        $parfum->update($validatedData);
+        $file = $request->file('foto');
+        $fileName = time() . '_' . $file->getClientOriginalName();
+        $file->move(public_path('images/parfums'), $fileName);
 
-        return redirect()->route('admin.parfum')
-            ->with('success', 'Data parfum berhasil diperbarui.');
+        return 'images/parfums/' . $fileName;
     }
 
     /**
