@@ -18,12 +18,13 @@
 
   <!-- Vite Assets (Tailwind CSS & JS) -->
   @vite(['resources/css/app.css', 'resources/js/app.js'])
+  @include('partials.theme-colorwheel-init')
 </head>
 
 <body class="bg-[#0A0E17] text-[#E8ECF2] font-sans antialiased min-h-screen flex selection:bg-[#C9A227] selection:text-[#0A0E17]">
 
   <!-- Desktop Sidebar -->
-  <aside class="hidden lg:flex lg:flex-col w-64 bg-[#101623] border-r border-white/10 shrink-0 sticky top-0 h-screen overflow-y-auto">
+  <aside class="tp-navbar hidden lg:flex lg:flex-col w-64 bg-[#101623] border-r border-white/10 shrink-0 sticky top-0 h-screen overflow-y-auto">
     <!-- Brand Header -->
     <div class="p-6 border-b border-white/10 flex items-center gap-3">
       <div class="w-10 h-10 rounded-sm border border-[#C9A227] flex items-center justify-center text-[#C9A227] font-serif font-bold text-base">
@@ -55,7 +56,7 @@
   <div class="flex-1 flex flex-col min-w-0">
 
     <!-- Topbar -->
-    <header class="sticky top-0 z-40 bg-[#101623] border-b border-white/10 h-16 flex items-center justify-between px-4 sm:px-8">
+    <header class="tp-navbar sticky top-0 z-40 bg-[#101623] border-b border-white/10 h-16 flex items-center justify-between px-4 sm:px-8">
       <div class="flex items-center gap-3">
         <!-- Mobile Sidebar Toggle -->
         <button id="admin-menu-btn" type="button" class="lg:hidden p-2 text-[#A0AAB9] hover:text-white" aria-label="Toggle navigation">
@@ -66,7 +67,8 @@
         </span>
       </div>
 
-      <div class="flex items-center gap-4 text-xs font-semibold uppercase tracking-wider">
+      <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider">
+        @include('partials.theme-colorwheel')
         <a href="{{ route('beranda') }}"
            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#C9A227]/40 text-[#C9A227] hover:bg-[#C9A227]/10 transition-colors">
           <i class="bi bi-shop"></i> Toko Publik
@@ -75,7 +77,7 @@
     </header>
 
     <!-- Mobile Dropdown Sidebar Menu -->
-    <div id="admin-mobile-menu" class="hidden lg:hidden bg-[#101623] border-b border-white/10 p-4">
+    <div id="admin-mobile-menu" class="tp-navbar-drawer hidden lg:hidden bg-[#101623] border-b border-white/10 p-4">
       @include('partials.admin-sidebar')
     </div>
 

@@ -18,12 +18,13 @@
 
   <!-- Vite Assets (Tailwind CSS & JS) -->
   @vite(['resources/css/app.css', 'resources/js/app.js'])
+  @include('partials.theme-colorwheel-init')
 </head>
 
 <body class="bg-[#0A0E17] text-[#E6E9EF] font-sans antialiased min-h-screen flex flex-col selection:bg-[#C9A227] selection:text-[#0A0E17]">
 
   <!-- Header / Navigation (Solid matte luxury) -->
-  <header class="sticky top-0 z-50 bg-[#0D121D]/98 border-b border-[#C9A227]/30 shadow-md">
+  <header class="tp-navbar sticky top-0 z-50 bg-[#0D121D]/98 border-b border-[#C9A227]/30 shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20">
 
@@ -72,8 +73,12 @@
           </a>
         </nav>
 
-        <!-- Desktop Auth & Admin/Kurir Dashboard Button -->
-        <div class="hidden md:flex items-center gap-4 text-xs font-semibold tracking-[0.16em]">
+        <!-- Right Controls: Color Wheel + Auth + Mobile Toggle -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          @include('partials.theme-colorwheel')
+
+          <!-- Desktop Auth & Admin/Kurir Dashboard Button -->
+          <div class="hidden md:flex items-center gap-4 text-xs font-semibold tracking-[0.16em]">
 
           <!-- Tombol Pintasan Panel Admin -->
           @if(Auth::check() && Auth::user()->role === 'admin')
@@ -118,12 +123,13 @@
             <i class="bi bi-x text-2xl hidden" id="menu-icon-close"></i>
           </button>
         </div>
+        </div>
 
       </div>
     </div>
 
     <!-- Mobile Dropdown Navigation -->
-    <div id="mobile-menu" class="hidden md:hidden border-t border-[#C9A227]/20 bg-[#0D121D] px-4 pt-3 pb-6 space-y-3 animate-subtle-in">
+    <div id="mobile-menu" class="tp-navbar-drawer hidden md:hidden border-t border-[#C9A227]/20 bg-[#0D121D] px-4 pt-3 pb-6 space-y-3 animate-subtle-in">
 
       <!-- Tombol Admin Mobile (Section 3.2 Dokumentasi) -->
       @if(Auth::check() && Auth::user()->role === 'admin')
@@ -231,7 +237,7 @@
   </main>
 
   <!-- Footer (Solid matte dark luxury) -->
-  <footer class="bg-[#0A0E17] border-t border-[#C9A227]/30 text-[#9AA3B2] mt-20">
+  <footer class="tp-footer bg-[#0A0E17] border-t border-[#C9A227]/30 text-[#9AA3B2] mt-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
 

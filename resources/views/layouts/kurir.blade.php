@@ -18,12 +18,13 @@
 
   <!-- Vite Assets (Tailwind CSS & JS) -->
   @vite(['resources/css/app.css', 'resources/js/app.js'])
+  @include('partials.theme-colorwheel-init')
 </head>
 
 <body class="bg-[#0A0E17] text-[#E8ECF2] font-sans antialiased min-h-screen flex flex-col selection:bg-[#C9A227] selection:text-[#0A0E17]">
 
   <!-- Topbar Kurir -->
-  <header class="sticky top-0 z-40 bg-[#101623] border-b border-white/10 shadow-md">
+  <header class="tp-navbar sticky top-0 z-40 bg-[#101623] border-b border-white/10 shadow-md">
     <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-sm border border-[#C9A227] flex items-center justify-center text-[#C9A227] font-serif font-bold text-sm">
@@ -40,6 +41,7 @@
       </div>
 
       <div class="flex items-center gap-3">
+        @include('partials.theme-colorwheel')
         <span class="hidden sm:inline text-xs text-[#A0AAB9]">
           Petugas: <strong class="text-white">{{ Auth::user()->name ?? 'Kurir' }}</strong>
         </span>
