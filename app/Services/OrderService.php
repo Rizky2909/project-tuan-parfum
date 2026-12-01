@@ -267,10 +267,85 @@ class OrderService
     }
 
     /**
+     * Ubah Status Pesanan secara langsung oleh Admin
+     */
+    public function updateStatusByAdmin(Order $order, string $newStatus, ?string $catatan, User $admin): Order
+    {
+        $allowedStatuses = [
+            'menunggu_pembayaran',
+            'menunggu_verifikasi',
+            'diproses',
+            'dikirim',
+            'selesai',
+            'dibatalkan',
+        ];
+
+        if (! in_array($newStatus, $allowedStatuses, true)) {
+            throw new \Exception('Status pesanan tidak valid.');
+        }
+
+        if ($order->status === 'dibatalkan' && $newStatus !== 'dibatalkan') {
+            throw new \Exception('Pesanan yang sudah dibatalkan (stok telah dikembalikan) tidak dapat diaktifkan kembali.');
+        }
+
+        if ($order->status === $newStatus) {
+            throw new \Exception('Pesanan sudah berada pada status tersebut.');
+        }
+
+        if ($newStatus === 'dibatalkan') {
+            $alasan = trim((string) $catatan) !== '' ? trim((string) $catatan) : 'Dibatalkan oleh Admin melalui panel detail pesanan.';
+            return $this->cancelOrder($order, $alasan, $admin);
+        }
+
+        return DB::transaction(function () use ($order, $newStatus, $catatan, $admin) {
+            $updates = [
+                'status' => $newStatus,
+            ];
+
+            if ($newStatus === 'diproses') {
+                $updates['catatan_admin'] = null;
+            }
+            if ($newStatus === 'dikirim' && ! $order->dikirim_at) {
+                $updates['dikirim_at'] = now();
+            }
+            if ($newStatus === 'selesai') {
+                if (! $order->dikirim_at && $order->metode_pengiriman === 'kurir_toko') {
+                    $updates['dikirim_at'] = now();
+                }
+                $updates['selesai_at'] = $order->selesai_at ?? now();
+            }
+
+            $oldLabel = $order->status_label;
+            $order->update($updates);
+            $newLabel = $order->status_label;
+
+            $note = trim((string) $catatan);
+            $keterangan = "Status pesanan diubah oleh Admin dari \"{$oldLabel}\" menjadi \"{$newLabel}\".";
+            if ($note !== '') {
+                $keterangan .= " Catatan: {$note}";
+            }
+
+            OrderStatusLog::create([
+                'order_id'   => $order->id,
+                'status'     => $newStatus,
+                'keterangan' => $keterangan,
+                'changed_by' => $admin->id,
+                'created_at' => now(),
+            ]);
+
+            return $order;
+        });
+    }
+
+    /**
      * Penugasan Kurir oleh Admin
      */
     public function assignCourier(Order $order, int $kurirId, ?string $nomorResi, User $admin): Order
     {
+        if (in_array($order->status, ['selesai', 'dibatalkan'], true)) {
+            throw new \Exception('Kurir tidak dapat diubah untuk pesanan yang sudah selesai atau dibatalkan.');
+        }
+
         $kurir = User::where('id', $kurirId)->where('role', 'kurir')->firstOrFail();
 
         $order->update([

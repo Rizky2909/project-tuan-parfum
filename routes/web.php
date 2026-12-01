@@ -118,6 +118,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Manajemen Pesanan
     Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('pesanan');
     Route::get('/pesanan/{id}', [AdminOrderController::class, 'show'])->name('pesanan.detail');
+    Route::post('/pesanan/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('pesanan.status');
     Route::post('/pesanan/{id}/verifikasi', [AdminOrderController::class, 'verifyPayment'])->name('pesanan.verifikasi');
     Route::post('/pesanan/{id}/tolak', [AdminOrderController::class, 'rejectPayment'])->name('pesanan.tolak');
     Route::post('/pesanan/{id}/kurir', [AdminOrderController::class, 'assignCourier'])->name('pesanan.kurir');

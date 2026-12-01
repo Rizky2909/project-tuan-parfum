@@ -35,7 +35,7 @@
          class="px-3.5 py-2 rounded-sm whitespace-nowrap transition-colors flex items-center gap-2 {{ $currentTab === $key ? 'bg-[#C9A227] text-[#0A0E17]' : 'bg-[#161E2E] text-[#A0AAB9] hover:text-white border border-white/5' }}">
         <span>{{ $title }}</span>
         @if(($counts[$key] ?? 0) > 0)
-          <span class="px-1.5 py-0.2 rounded-sm text-[10px] font-bold tabular-nums {{ $currentTab === $key ? 'bg-[#0A0E17] text-[#C9A227]' : 'bg-white/10 text-[#E6E9EF]' }}">
+          <span class="px-1.5 py-0.5 rounded-sm text-[10px] font-bold tabular-nums {{ $currentTab === $key ? 'bg-[#0A0E17] text-[#C9A227]' : 'bg-white/10 text-[#E6E9EF]' }}">
             {{ $counts[$key] }}
           </span>
         @endif
@@ -44,19 +44,27 @@
   </div>
 
   <!-- Search Bar Form -->
-  <form method="GET" action="{{ route('admin.pesanan') }}" class="reveal-on-scroll relative">
+  <form method="GET" action="{{ route('admin.pesanan') }}" class="reveal-on-scroll flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
     @if(request('status'))
       <input type="hidden" name="status" value="{{ request('status') }}">
     @endif
-    <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-[#A0AAB9] text-sm pointer-events-none"></i>
-    <input type="text" name="q" value="{{ request('q') }}"
-           placeholder="Cari nomor pesanan (#TP-...) atau nama pelanggan..."
-           class="w-full bg-[#161E2E] border border-white/10 rounded-sm pl-11 pr-24 py-2.5 text-xs text-white placeholder-[#6E7889] focus:outline-none focus:border-[#C9A227]">
-    @if(request('q'))
-      <a href="{{ route('admin.pesanan', request('status') ? ['status' => request('status')] : []) }}" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#A0AAB9] hover:text-white">
-        Reset
-      </a>
-    @endif
+    <div class="relative flex-1">
+      <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-[#A0AAB9] text-sm pointer-events-none"></i>
+      <input type="text" name="q" value="{{ request('q') }}"
+             placeholder="Cari nomor pesanan (#TP-...) atau nama pelanggan..."
+             class="w-full bg-[#161E2E] border border-white/10 rounded-sm pl-11 pr-4 py-2.5 text-xs text-white placeholder-[#6E7889] focus:outline-none focus:border-[#C9A227]">
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="submit" class="btn-gold px-5 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer">
+        Cari
+      </button>
+      @if(request('q'))
+        <a href="{{ route('admin.pesanan', request('status') ? ['status' => request('status')] : []) }}"
+           class="px-4 py-2.5 rounded-sm border border-white/10 text-xs font-semibold uppercase tracking-wider text-[#A0AAB9] hover:text-white transition-colors">
+          Reset
+        </a>
+      @endif
+    </div>
   </form>
 
   <!-- Tabel Pesanan -->

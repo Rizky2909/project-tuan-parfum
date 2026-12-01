@@ -203,6 +203,77 @@
     <!-- Kolom Kanan: Panel Aksi Operasional Admin (5 Kolom) -->
     <div class="lg:col-span-5 space-y-6 reveal-on-scroll">
 
+      <!-- Error Alert -->
+      @if($errors->any())
+        <div class="p-4 rounded-sm bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+          <ul class="list-disc list-inside space-y-1">
+            @foreach($errors->all() as $err)
+              <li>{{ $err }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
+
+      <!-- Panel 0: Ubah Status Pesanan -->
+      <div class="card-luxury p-6 rounded-sm bg-[#101623] border border-[#C9A227]/30 space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <h2 class="font-serif text-lg font-bold text-white">
+            Ubah Status Pesanan
+          </h2>
+          <x-order-status-badge :status="$order->status" />
+        </div>
+
+        @if($order->status === 'dibatalkan')
+          <div class="p-3.5 rounded-sm bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 space-y-1">
+            <span class="font-semibold block">Pesanan Dibatalkan</span>
+            <p class="text-[#A0AAB9]">
+              Alasan: {{ $order->alasan_batal ?? '-' }} (Stok produk sudah dikembalikan ke inventaris).
+            </p>
+          </div>
+        @else
+          <form action="{{ route('admin.pesanan.status', $order->id) }}" method="POST" class="space-y-4 text-xs"
+                onsubmit="if (this.status.value === 'dibatalkan') { return confirm('Mengubah status ke Dibatalkan akan mengembalikan stok produk ke inventaris. Lanjutkan?'); }">
+            @csrf
+            <div>
+              <label for="order-status-select" class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1.5">
+                Status Pesanan Baru
+              </label>
+              <select id="order-status-select" name="status" required
+                      class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2.5 text-white focus:outline-none focus:border-[#C9A227]">
+                @php
+                  $statusOptions = [
+                    'menunggu_pembayaran' => 'Menunggu Pembayaran',
+                    'menunggu_verifikasi' => 'Menunggu Verifikasi',
+                    'diproses'            => 'Sedang Diproses',
+                    'dikirim'             => 'Dalam Pengiriman',
+                    'selesai'             => 'Pesanan Selesai',
+                    'dibatalkan'          => 'Dibatalkan (Auto-Restock)',
+                  ];
+                @endphp
+                @foreach($statusOptions as $val => $label)
+                  <option value="{{ $val }}" {{ old('status', $order->status) === $val ? 'selected' : '' }}>
+                    {{ $label }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
+
+            <div>
+              <label for="catatan-status" class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1.5">
+                Catatan Perubahan (Opsional)
+              </label>
+              <input type="text" id="catatan-status" name="catatan_status" value="{{ old('catatan_status') }}"
+                     placeholder="Contoh: Pesanan sudah selesai dikemas / diambil pelanggan..."
+                     class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2.5 text-white placeholder-[#6E7889] focus:outline-none focus:border-[#C9A227]">
+            </div>
+
+            <button type="submit" class="btn-gold w-full h-11 rounded-sm text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+              <i class="bi bi-arrow-repeat"></i> Simpan Perubahan Status
+            </button>
+          </form>
+        @endif
+      </div>
+
       <!-- Panel 1: Verifikasi Bukti Pembayaran -->
       <div class="card-luxury p-6 rounded-sm bg-[#101623] border border-white/10 space-y-4">
         <h2 class="font-serif text-lg font-bold text-white border-b border-white/10 pb-3">
@@ -258,31 +329,57 @@
           Penugasan Kurir Pengantar
         </h2>
 
-        <form action="{{ route('admin.pesanan.kurir', $order->id) }}" method="POST" class="space-y-4 text-xs">
-          @csrf
-          <div>
-            <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1.5">Pilih Kurir Toko</label>
-            <select name="kurir_id" required class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2.5 text-white focus:outline-none focus:border-[#C9A227]">
-              <option value="">-- Pilih Kurir Aktif --</option>
-              @foreach($kurirList as $kurir)
-                <option value="{{ $kurir->id }}" {{ $order->kurir_id === $kurir->id ? 'selected' : '' }}>
-                  {{ $kurir->name }} ({{ $kurir->email }})
-                </option>
-              @endforeach
-            </select>
+        @if($order->metode_pengiriman === 'ambil_di_toko')
+          <div class="p-4 rounded-sm bg-[#151B2C] border border-white/5 text-xs text-[#A0AAB9] space-y-1">
+            <span class="font-bold text-white block">Ambil di Toko (Sungai Bangek)</span>
+            <p>Pelanggan memilih mengambil pesanan langsung di toko, sehingga tidak memerlukan penugasan kurir.</p>
           </div>
-
-          <div>
-            <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1.5">Nomor Resi / Kode Tracking (Opsional)</label>
-            <input type="text" name="nomor_resi" value="{{ old('nomor_resi', $order->nomor_resi) }}"
-                   placeholder="Contoh: KURIR-TP-01"
-                   class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2.5 text-white focus:outline-none focus:border-[#C9A227]">
+        @elseif(in_array($order->status, ['selesai', 'dibatalkan'], true))
+          <div class="p-4 rounded-sm bg-[#151B2C] border border-white/5 text-xs text-[#A0AAB9] space-y-1.5">
+            <div>
+              <span class="text-[#9AA3B2]">Kurir Ditugaskan:</span>
+              <strong class="text-white ml-1">{{ $order->kurir->name ?? 'Belum ditugaskan' }}</strong>
+            </div>
+            @if($order->nomor_resi)
+              <div>
+                <span class="text-[#9AA3B2]">Nomor Resi:</span>
+                <span class="font-mono text-[#C9A227] ml-1">{{ $order->nomor_resi }}</span>
+              </div>
+            @endif
+            @if($order->bukti_pengiriman)
+              <div class="pt-2">
+                <span class="text-[#9AA3B2] block mb-1">Bukti Pengiriman Kurir:</span>
+                <img src="{{ asset($order->bukti_pengiriman) }}" alt="Bukti Pengiriman" class="max-h-40 rounded-sm border border-white/10 object-contain">
+              </div>
+            @endif
           </div>
+        @else
+          <form action="{{ route('admin.pesanan.kurir', $order->id) }}" method="POST" class="space-y-4 text-xs">
+            @csrf
+            <div>
+              <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1.5">Pilih Kurir Toko</label>
+              <select name="kurir_id" required class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2.5 text-white focus:outline-none focus:border-[#C9A227]">
+                <option value="">-- Pilih Kurir Aktif --</option>
+                @foreach($kurirList as $kurir)
+                  <option value="{{ $kurir->id }}" {{ $order->kurir_id === $kurir->id ? 'selected' : '' }}>
+                    {{ $kurir->name }} ({{ $kurir->email }})
+                  </option>
+                @endforeach
+              </select>
+            </div>
 
-          <button type="submit" class="btn-gold w-full h-11 rounded-sm text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2">
-            <i class="bi bi-bicycle"></i> Simpan Penugasan Kurir
-          </button>
-        </form>
+            <div>
+              <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1.5">Nomor Resi / Kode Tracking (Opsional)</label>
+              <input type="text" name="nomor_resi" value="{{ old('nomor_resi', $order->nomor_resi) }}"
+                     placeholder="Contoh: KURIR-TP-01"
+                     class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2.5 text-white focus:outline-none focus:border-[#C9A227]">
+            </div>
+
+            <button type="submit" class="btn-gold w-full h-11 rounded-sm text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+              <i class="bi bi-bicycle"></i> Simpan Penugasan Kurir
+            </button>
+          </form>
+        @endif
       </div>
 
       <!-- Panel 3: Pembatalan Pesanan Admin -->

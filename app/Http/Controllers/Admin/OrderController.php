@@ -78,7 +78,7 @@ class OrderController extends Controller
 
         // Pencarian kode order atau nama pelanggan/penerima
         if ($request->filled('q')) {
-            $q = trim($request->query('q'));
+            $q = ltrim(trim($request->query('q')), '#');
             $query->where(function ($w) use ($q) {
                 $w->where('kode_order', 'like', "%{$q}%")
                   ->orWhere('penerima_nama', 'like', "%{$q}%")
@@ -119,6 +119,36 @@ class OrderController extends Controller
         $kurirList = User::where('role', 'kurir')->orderBy('name')->get();
 
         return view('pages.admin.pesanan-detail', compact('order', 'kurirList'));
+    }
+
+    /**
+     * Ubah status pesanan secara langsung oleh Admin
+     */
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status'          => 'required|in:menunggu_pembayaran,menunggu_verifikasi,diproses,dikirim,selesai,dibatalkan',
+            'catatan_status'  => 'nullable|string|max:255',
+        ], [
+            'status.required' => 'Pilih status pesanan baru.',
+            'status.in'       => 'Status pesanan yang dipilih tidak valid.',
+        ]);
+
+        $admin = Auth::user();
+        $order = Order::findOrFail($id);
+
+        try {
+            $updated = $this->orderService->updateStatusByAdmin(
+                $order,
+                $request->input('status'),
+                $request->input('catatan_status'),
+                $admin
+            );
+
+            return back()->with('success', "Status pesanan #{$updated->kode_order} berhasil diperbarui menjadi \"{$updated->status_label}\".");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     /**
