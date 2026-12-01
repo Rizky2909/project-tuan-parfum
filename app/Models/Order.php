@@ -21,6 +21,9 @@ class Order extends Model
         'kecamatan',
         'kota',
         'patokan',
+        'latitude',
+        'longitude',
+        'maps_url',
         'metode_pengiriman',
         'metode_pembayaran',
         'subtotal',
@@ -43,6 +46,8 @@ class Order extends Model
         'subtotal'    => 'integer',
         'ongkir'      => 'integer',
         'total_harga' => 'integer',
+        'latitude'    => 'float',
+        'longitude'   => 'float',
         'dibayar_at'  => 'datetime',
         'dikirim_at'  => 'datetime',
         'selesai_at'  => 'datetime',
@@ -147,5 +152,18 @@ class Order extends Model
     public function canBeConfirmedReceived(): bool
     {
         return $this->status === 'dikirim';
+    }
+
+    public function getMapsLinkAttribute(): string
+    {
+        if (!empty($this->maps_url)) {
+            return $this->maps_url;
+        }
+
+        if ($this->latitude !== null && $this->longitude !== null) {
+            return "https://www.google.com/maps/search/?api=1&query={$this->latitude},{$this->longitude}";
+        }
+
+        return 'https://www.google.com/maps/search/?api=1&query=' . urlencode($this->alamat_pengiriman . ', ' . $this->kecamatan . ', ' . $this->kota);
     }
 }

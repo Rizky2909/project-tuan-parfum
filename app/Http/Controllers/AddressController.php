@@ -45,6 +45,12 @@ class AddressController extends Controller
                 $validated['kota']
             );
 
+        $lat = isset($validated['latitude']) && $validated['latitude'] !== '' ? (float) $validated['latitude'] : null;
+        $lng = isset($validated['longitude']) && $validated['longitude'] !== '' ? (float) $validated['longitude'] : null;
+        $mapsUrl = !empty($validated['maps_url'])
+            ? trim($validated['maps_url'])
+            : (($lat !== null && $lng !== null) ? "https://www.google.com/maps/search/?api=1&query={$lat},{$lng}" : null);
+
         $address = Address::create([
             'user_id'        => $user->id,
             'label'          => $validated['label'] ?: 'Rumah',
@@ -56,6 +62,9 @@ class AddressController extends Controller
             'kode_pos'       => $validated['kode_pos'] ?? null,
             'patokan'        => $validated['patokan'] ?? null,
             'jarak_km'       => $jarakKm,
+            'latitude'       => $lat,
+            'longitude'      => $lng,
+            'maps_url'       => $mapsUrl,
             'is_default'     => $isDefault,
         ]);
 
@@ -93,6 +102,12 @@ class AddressController extends Controller
                 $validated['kota']
             );
 
+        $lat = isset($validated['latitude']) && $validated['latitude'] !== '' ? (float) $validated['latitude'] : null;
+        $lng = isset($validated['longitude']) && $validated['longitude'] !== '' ? (float) $validated['longitude'] : null;
+        $mapsUrl = !empty($validated['maps_url'])
+            ? trim($validated['maps_url'])
+            : (($lat !== null && $lng !== null) ? "https://www.google.com/maps/search/?api=1&query={$lat},{$lng}" : null);
+
         $address->update([
             'label'          => $validated['label'] ?: $address->label,
             'nama_penerima'  => $validated['nama_penerima'],
@@ -103,6 +118,9 @@ class AddressController extends Controller
             'kode_pos'       => $validated['kode_pos'] ?? null,
             'patokan'        => $validated['patokan'] ?? null,
             'jarak_km'       => $jarakKm,
+            'latitude'       => $lat,
+            'longitude'      => $lng,
+            'maps_url'       => $mapsUrl,
             'is_default'     => $isDefault || $address->is_default,
         ]);
 
@@ -124,6 +142,9 @@ class AddressController extends Controller
             'kode_pos'       => 'nullable|string|max:10',
             'patokan'        => 'nullable|string|max:255',
             'jarak_km'       => 'nullable|integer|min:1|max:500',
+            'latitude'       => 'nullable|numeric|between:-90,90',
+            'longitude'      => 'nullable|numeric|between:-180,180',
+            'maps_url'       => 'nullable|string|max:500',
             'is_default'     => 'nullable|boolean',
         ], [
             'nama_penerima.required'  => 'Nama penerima wajib diisi.',

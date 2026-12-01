@@ -12,6 +12,8 @@ class Address extends Model
     use HasFactory;
 
     public const SHIPPING_RATE_PER_KM = 2000;
+    public const STORE_LAT = -0.8712;
+    public const STORE_LNG = 100.3886;
 
     protected $fillable = [
         'user_id',
@@ -24,11 +26,16 @@ class Address extends Model
         'kode_pos',
         'patokan',
         'jarak_km',
+        'latitude',
+        'longitude',
+        'maps_url',
         'is_default',
     ];
 
     protected $casts = [
         'jarak_km'   => 'integer',
+        'latitude'   => 'float',
+        'longitude'  => 'float',
         'is_default' => 'boolean',
     ];
 
@@ -87,6 +94,24 @@ class Address extends Model
     public function getEstimatedOngkirAttribute(): int
     {
         return $this->estimated_jarak_km * self::SHIPPING_RATE_PER_KM;
+    }
+
+    public function getHasPinnedMapAttribute(): bool
+    {
+        return ($this->latitude !== null && $this->longitude !== null) || !empty($this->maps_url);
+    }
+
+    public function getMapsLinkAttribute(): string
+    {
+        if (!empty($this->maps_url)) {
+            return $this->maps_url;
+        }
+
+        if ($this->latitude !== null && $this->longitude !== null) {
+            return "https://www.google.com/maps/search/?api=1&query={$this->latitude},{$this->longitude}";
+        }
+
+        return 'https://www.google.com/maps/search/?api=1&query=' . urlencode($this->alamat_lengkap . ', ' . $this->kecamatan . ', ' . $this->kota);
     }
 
     public function getFormattedFullAttribute(): string

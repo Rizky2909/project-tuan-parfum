@@ -121,7 +121,7 @@
             } else {
                 $waPhone = $cleanPhone;
             }
-            $mapsQuery = urlencode($order->alamat_pengiriman . ', ' . $order->kecamatan . ', ' . $order->kota);
+            $mapsUrl = $order->maps_link;
           @endphp
 
           <div class="grid grid-cols-2 gap-3 pt-1">
@@ -131,7 +131,7 @@
               <i class="bi bi-whatsapp text-base"></i> WhatsApp
             </a>
 
-            <a href="https://www.google.com/maps/search/?api=1&query={{ $mapsQuery }}"
+            <a href="{{ $mapsUrl }}"
                target="_blank"
                class="h-12 rounded-sm border border-white/10 bg-[#161E2E] hover:bg-white/10 text-white text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
               <i class="bi bi-pin-map text-base text-[#C9A227]"></i> Buka Maps

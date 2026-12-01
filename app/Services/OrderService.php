@@ -104,6 +104,9 @@ class OrderService
                 $kecamatan = 'Koto Tangah';
                 $kota = 'Padang';
                 $patokan = 'Depan Kampus / Pusat Toko Tuan Parfum';
+                $latitude = Address::STORE_LAT;
+                $longitude = Address::STORE_LNG;
+                $mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . Address::STORE_LAT . ',' . Address::STORE_LNG;
             } else {
                 $address = Address::where('user_id', $user->id)
                     ->where('id', $data['address_id'] ?? 0)
@@ -121,6 +124,9 @@ class OrderService
                 $kecamatan = $address->kecamatan;
                 $kota = $address->kota;
                 $patokan = $address->patokan;
+                $latitude = $address->latitude;
+                $longitude = $address->longitude;
+                $mapsUrl = $address->maps_url;
             }
 
             $ongkir = $this->calculateShipping($metodePengiriman, $address);
@@ -142,6 +148,9 @@ class OrderService
                 'kecamatan'         => $kecamatan,
                 'kota'              => $kota,
                 'patokan'           => $patokan,
+                'latitude'          => $latitude,
+                'longitude'         => $longitude,
+                'maps_url'          => $mapsUrl,
                 'metode_pengiriman' => $metodePengiriman,
                 'metode_pembayaran' => $metodePembayaran,
                 'subtotal'          => $subtotal,

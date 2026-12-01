@@ -163,7 +163,13 @@
           </div>
 
           <div class="sm:col-span-2">
-            <span class="text-[#9AA3B2] uppercase tracking-wider text-[11px] block mb-1">Alamat Tujuan:</span>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[#9AA3B2] uppercase tracking-wider text-[11px]">Alamat Tujuan:</span>
+              <a href="{{ $order->maps_link }}" target="_blank"
+                 class="px-2 py-0.5 rounded-sm border border-white/15 hover:border-[#C9A227] text-[#C9A227] text-[10px] font-semibold uppercase inline-flex items-center gap-1 transition-colors">
+                <i class="bi bi-pin-map"></i> Buka Maps
+              </a>
+            </div>
             <p class="text-white leading-relaxed">{{ $order->alamat_pengiriman }}</p>
             @if($order->patokan)
               <p class="text-[#A0AAB9] text-[11px] mt-0.5">Patokan: {{ $order->patokan }}</p>

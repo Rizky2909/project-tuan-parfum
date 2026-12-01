@@ -143,9 +143,17 @@
                   </div>
                   <p class="text-[#9AA3B2] font-mono tabular-nums">{{ $addr->no_hp }}</p>
                   <p class="text-[#E6E9EF] leading-relaxed">{{ $addr->formatted_full }}</p>
-                  <p class="text-[#C9A227] text-[11px] font-semibold tabular-nums pt-0.5">
-                    Perkiraan jarak: {{ $addr->estimated_jarak_km }} km &bull; Ongkir: Rp {{ number_format($addr->estimated_ongkir, 0, ',', '.') }}
-                  </p>
+                  <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span class="text-[#C9A227] text-[11px] font-semibold tabular-nums">
+                      Perkiraan jarak: {{ $addr->estimated_jarak_km }} km &bull; Ongkir: Rp {{ number_format($addr->estimated_ongkir, 0, ',', '.') }}
+                    </span>
+                    @if($addr->has_pinned_map)
+                      <a href="{{ $addr->maps_link }}" target="_blank" onclick="event.stopPropagation()"
+                         class="text-[10px] px-1.5 py-0.5 rounded-sm bg-white/5 border border-white/15 text-[#34D399] hover:border-[#34D399] inline-flex items-center gap-1">
+                        <i class="bi bi-pin-map"></i> Pin Maps
+                      </a>
+                    @endif
+                  </div>
                 </div>
               </label>
             @endforeach
@@ -280,7 +288,7 @@
 
 <!-- Modal Tambah Alamat Baru -->
 <div id="address-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="card-luxury p-6 sm:p-8 rounded-sm bg-[#101623] border border-white/20 w-full max-w-lg space-y-5 animate-subtle-in">
+  <div class="card-luxury p-6 sm:p-8 rounded-sm bg-[#101623] border border-white/20 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-5 animate-subtle-in">
     <div class="flex items-center justify-between border-b border-white/10 pb-3">
       <h3 class="font-serif text-lg font-bold text-white">Tambah Alamat Baru</h3>
       <button type="button" onclick="closeAddressModal()" class="text-[#A0AAB9] hover:text-white text-lg">&times;</button>

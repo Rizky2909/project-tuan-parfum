@@ -17,7 +17,7 @@
       <a href="{{ route('profil') }}" class="text-xs text-[#A0AAB9] hover:text-white uppercase tracking-wider">
         &larr; Kembali ke Profil
       </a>
-      <button type="button" onclick="document.getElementById('add-address-modal').classList.remove('hidden')"
+      <button type="button" onclick="openCreateAddressModal()"
               class="btn-gold px-5 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2">
         <i class="bi bi-plus-lg"></i> Tambah Alamat Baru
       </button>
@@ -33,7 +33,7 @@
         <h3 class="font-serif text-xl font-bold text-white">Belum Ada Alamat Tersimpan</h3>
         <p class="text-xs text-[#A0AAB9] mt-1">Tambahkan alamat pengantaran utama untuk mempermudah proses pemesanan.</p>
       </div>
-      <button type="button" onclick="document.getElementById('add-address-modal').classList.remove('hidden')"
+      <button type="button" onclick="openCreateAddressModal()"
               class="btn-gold px-6 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider inline-block">
         Tambah Alamat Pertama
       </button>
@@ -65,15 +65,20 @@
             @if($addr->patokan)
               <p class="text-[11px] text-[#C9A227]/90 italic">Patokan: {{ $addr->patokan }}</p>
             @endif
-            <div class="pt-1 flex items-center gap-2 text-[11px]">
+            <div class="pt-1 flex flex-wrap items-center gap-2 text-[11px]">
               <span class="px-2 py-0.5 rounded-sm bg-[#161E2E] border border-white/10 text-[#C9A227] font-semibold tabular-nums">
                 Perkiraan jarak: {{ $addr->estimated_jarak_km }} km &bull; Ongkir: Rp {{ number_format($addr->estimated_ongkir, 0, ',', '.') }}
               </span>
+              <a href="{{ $addr->maps_link }}" target="_blank"
+                 class="px-2 py-0.5 rounded-sm border border-white/15 hover:border-[#C9A227] text-white hover:text-[#C9A227] inline-flex items-center gap-1 transition-colors">
+                <i class="bi bi-pin-map text-[#C9A227]"></i>
+                <span>{{ $addr->has_pinned_map ? 'Lihat Pin Maps' : 'Buka Maps' }}</span>
+              </a>
             </div>
           </div>
 
-          <div class="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
-            <div>
+          <div class="pt-3 border-t border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-3">
               @if(!$addr->is_default)
                 <form action="{{ route('alamat.default', $addr->id) }}" method="POST" class="inline m-0">
                   @csrf
@@ -82,6 +87,11 @@
                   </button>
                 </form>
               @endif
+              <button type="button"
+                      onclick='openEditAddressModal(@json($addr))'
+                      class="text-white hover:text-[#C9A227] uppercase tracking-wider font-semibold cursor-pointer">
+                <i class="bi bi-geo-alt"></i> Ubah / Set Maps
+              </button>
             </div>
 
             <form action="{{ route('alamat.destroy', $addr->id) }}" method="POST" class="inline m-0" onsubmit="return confirm('Hapus alamat ini?')">
@@ -99,16 +109,17 @@
 
 </div>
 
-<!-- Modal Tambah Alamat Baru -->
+<!-- Modal Tambah / Ubah Alamat -->
 <div id="add-address-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="card-luxury p-6 sm:p-8 rounded-sm bg-[#101623] border border-white/20 w-full max-w-lg space-y-5 animate-subtle-in">
+  <div class="card-luxury p-6 sm:p-8 rounded-sm bg-[#101623] border border-white/20 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-5 animate-subtle-in">
     <div class="flex items-center justify-between border-b border-white/10 pb-3">
-      <h3 class="font-serif text-lg font-bold text-white">Tambah Alamat Baru</h3>
+      <h3 id="addr-modal-title" class="font-serif text-lg font-bold text-white">Tambah Alamat Baru</h3>
       <button type="button" onclick="document.getElementById('add-address-modal').classList.add('hidden')" class="text-[#A0AAB9] hover:text-white text-lg">&times;</button>
     </div>
 
-    <form action="{{ route('alamat.store') }}" method="POST" class="space-y-4 text-xs">
+    <form id="address-book-form" action="{{ route('alamat.store') }}" method="POST" class="space-y-4 text-xs">
       @csrf
+      <input type="hidden" name="_method" id="addr-form-method" value="POST">
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Label Alamat</label>
@@ -141,11 +152,82 @@
         <button type="button" onclick="document.getElementById('add-address-modal').classList.add('hidden')" class="px-4 py-2 rounded-sm border border-white/10 text-[#A0AAB9] hover:text-white uppercase tracking-wider">
           Batal
         </button>
-        <button type="submit" class="btn-gold px-5 py-2 rounded-sm uppercase tracking-wider font-semibold">
+        <button type="submit" id="addr-submit-btn" class="btn-gold px-5 py-2 rounded-sm uppercase tracking-wider font-semibold">
           Simpan Alamat
         </button>
       </div>
     </form>
   </div>
 </div>
+
+<script>
+  const ADDRESS_STORE_URL = "{{ route('alamat.store') }}";
+  const ADDRESS_UPDATE_BASE = "{{ url('/profil/alamat') }}";
+  const DEFAULT_RECIPIENT_NAME = @json(Auth::user()->name);
+
+  function openCreateAddressModal() {
+    const modal = document.getElementById('add-address-modal');
+    const form = document.getElementById('address-book-form');
+    const title = document.getElementById('addr-modal-title');
+    const methodInput = document.getElementById('addr-form-method');
+    const submitBtn = document.getElementById('addr-submit-btn');
+
+    form.action = ADDRESS_STORE_URL;
+    methodInput.value = 'POST';
+    title.textContent = 'Tambah Alamat Baru';
+    submitBtn.textContent = 'Simpan Alamat';
+
+    form.label.value = '';
+    form.nama_penerima.value = DEFAULT_RECIPIENT_NAME;
+    form.no_hp.value = '';
+    form.alamat_lengkap.value = '';
+    form.kecamatan.value = '';
+    form.kota.value = 'Padang';
+    form.patokan.value = '';
+    form.kode_pos.value = '';
+    form.is_default.checked = true;
+
+    if (typeof form.__tpSyncAddressMap === 'function') {
+      form.__tpSyncAddressMap({ lat: null, lng: null, mapsUrl: null, jarakKm: null });
+    }
+
+    modal.classList.remove('hidden');
+  }
+
+  function openEditAddressModal(addr) {
+    const modal = document.getElementById('add-address-modal');
+    const form = document.getElementById('address-book-form');
+    const title = document.getElementById('addr-modal-title');
+    const methodInput = document.getElementById('addr-form-method');
+    const submitBtn = document.getElementById('addr-submit-btn');
+
+    form.action = `${ADDRESS_UPDATE_BASE}/${addr.id}`;
+    methodInput.value = 'PUT';
+    title.textContent = `Ubah Alamat: ${addr.label}`;
+    submitBtn.textContent = 'Perbarui Alamat';
+
+    form.label.value = addr.label || '';
+    form.nama_penerima.value = addr.nama_penerima || '';
+    form.no_hp.value = addr.no_hp || '';
+    form.alamat_lengkap.value = addr.alamat_lengkap || '';
+    form.kecamatan.value = addr.kecamatan || '';
+    form.kota.value = addr.kota || 'Padang';
+    form.patokan.value = addr.patokan || '';
+    form.kode_pos.value = addr.kode_pos || '';
+    form.is_default.checked = Boolean(addr.is_default);
+
+    modal.classList.remove('hidden');
+
+    setTimeout(() => {
+      if (typeof form.__tpSyncAddressMap === 'function') {
+        form.__tpSyncAddressMap({
+          lat: addr.latitude,
+          lng: addr.longitude,
+          mapsUrl: addr.maps_url,
+          jarakKm: addr.jarak_km,
+        });
+      }
+    }, 150);
+  }
+</script>
 @endsection
