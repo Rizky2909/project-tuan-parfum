@@ -27,23 +27,7 @@ class AddressController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'label'          => 'nullable|string|max:50',
-            'nama_penerima'  => 'required|string|max:100',
-            'no_hp'          => 'required|string|max:20',
-            'alamat_lengkap' => 'required|string',
-            'kecamatan'      => 'required|string|max:100',
-            'kota'           => 'required|string|max:100',
-            'kode_pos'       => 'nullable|string|max:10',
-            'patokan'        => 'nullable|string|max:255',
-            'is_default'     => 'nullable|boolean',
-        ], [
-            'nama_penerima.required'  => 'Nama penerima wajib diisi.',
-            'no_hp.required'          => 'Nomor telepon/WhatsApp wajib diisi.',
-            'alamat_lengkap.required' => 'Alamat lengkap wajib diisi.',
-            'kecamatan.required'      => 'Kecamatan wajib diisi.',
-            'kota.required'           => 'Kota wajib diisi.',
-        ]);
+        $validated = $this->validateAddress($request);
 
         $user = Auth::user();
         $isFirst = Address::where('user_id', $user->id)->count() === 0;
@@ -52,6 +36,14 @@ class AddressController extends Controller
         if ($isDefault) {
             Address::where('user_id', $user->id)->update(['is_default' => false]);
         }
+
+        $jarakKm = !empty($validated['jarak_km'])
+            ? (int) $validated['jarak_km']
+            : Address::estimateDistanceKmFromArea(
+                $validated['alamat_lengkap'],
+                $validated['kecamatan'],
+                $validated['kota']
+            );
 
         $address = Address::create([
             'user_id'        => $user->id,
@@ -63,6 +55,7 @@ class AddressController extends Controller
             'kota'           => $validated['kota'],
             'kode_pos'       => $validated['kode_pos'] ?? null,
             'patokan'        => $validated['patokan'] ?? null,
+            'jarak_km'       => $jarakKm,
             'is_default'     => $isDefault,
         ]);
 
@@ -85,22 +78,20 @@ class AddressController extends Controller
         $user = Auth::user();
         $address = Address::where('user_id', $user->id)->where('id', $id)->firstOrFail();
 
-        $validated = $request->validate([
-            'label'          => 'nullable|string|max:50',
-            'nama_penerima'  => 'required|string|max:100',
-            'no_hp'          => 'required|string|max:20',
-            'alamat_lengkap' => 'required|string',
-            'kecamatan'      => 'required|string|max:100',
-            'kota'           => 'required|string|max:100',
-            'kode_pos'       => 'nullable|string|max:10',
-            'patokan'        => 'nullable|string|max:255',
-            'is_default'     => 'nullable|boolean',
-        ]);
+        $validated = $this->validateAddress($request);
 
         $isDefault = !empty($validated['is_default']);
         if ($isDefault) {
             Address::where('user_id', $user->id)->where('id', '!=', $address->id)->update(['is_default' => false]);
         }
+
+        $jarakKm = !empty($validated['jarak_km'])
+            ? (int) $validated['jarak_km']
+            : Address::estimateDistanceKmFromArea(
+                $validated['alamat_lengkap'],
+                $validated['kecamatan'],
+                $validated['kota']
+            );
 
         $address->update([
             'label'          => $validated['label'] ?: $address->label,
@@ -111,10 +102,38 @@ class AddressController extends Controller
             'kota'           => $validated['kota'],
             'kode_pos'       => $validated['kode_pos'] ?? null,
             'patokan'        => $validated['patokan'] ?? null,
+            'jarak_km'       => $jarakKm,
             'is_default'     => $isDefault || $address->is_default,
         ]);
 
         return back()->with('success', 'Alamat berhasil diperbarui.');
+    }
+
+    /**
+     * Validasi input alamat dan estimasi jarak (km)
+     */
+    private function validateAddress(Request $request): array
+    {
+        return $request->validate([
+            'label'          => 'nullable|string|max:50',
+            'nama_penerima'  => 'required|string|max:100',
+            'no_hp'          => 'required|string|max:20',
+            'alamat_lengkap' => 'required|string',
+            'kecamatan'      => 'required|string|max:100',
+            'kota'           => 'required|string|max:100',
+            'kode_pos'       => 'nullable|string|max:10',
+            'patokan'        => 'nullable|string|max:255',
+            'jarak_km'       => 'nullable|integer|min:1|max:500',
+            'is_default'     => 'nullable|boolean',
+        ], [
+            'nama_penerima.required'  => 'Nama penerima wajib diisi.',
+            'no_hp.required'          => 'Nomor telepon/WhatsApp wajib diisi.',
+            'alamat_lengkap.required' => 'Alamat lengkap wajib diisi.',
+            'kecamatan.required'      => 'Kecamatan wajib diisi.',
+            'kota.required'           => 'Kota wajib diisi.',
+            'jarak_km.integer'        => 'Perkiraan jarak harus berupa angka bulat (km).',
+            'jarak_km.min'            => 'Perkiraan jarak minimal 1 km.',
+        ]);
     }
 
     /**

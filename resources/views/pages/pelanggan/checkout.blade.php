@@ -28,6 +28,20 @@
     <p class="text-xs text-[#A0AAB9] uppercase tracking-[0.14em] mt-1">Konfirmasi alamat, opsi pengiriman, dan metode pembayaran Anda</p>
   </div>
 
+  @if($errors->any())
+    <div class="p-4 rounded-sm bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+      <ul class="list-disc list-inside space-y-1">
+        @foreach($errors->all() as $err)
+          <li>{{ $err }}</li>
+        @endforeach
+      </ul>
+    </div>
+  @endif
+
+  <div id="checkout-address-warning" class="hidden p-4 rounded-sm bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+    Silakan tambahkan atau pilih alamat pengiriman terlebih dahulu untuk metode Kurir Toko, atau pilih <strong>Ambil di Toko Fisik</strong> untuk gratis ongkir.
+  </div>
+
   <form action="{{ route('checkout.process') }}" method="POST" id="checkout-form" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
     @csrf
 
@@ -53,10 +67,14 @@
                 Pengantaran langsung oleh kurir Tuan Parfum ke alamat Anda di wilayah Padang & sekitarnya.
               </p>
             </div>
-            <div class="pt-3 mt-2 border-t border-white/5 flex items-baseline justify-between">
+            <div class="pt-3 mt-2 border-t border-white/5 flex items-baseline justify-between gap-2">
               <span class="text-[11px] text-[#9AA3B2] uppercase tracking-wider">Ongkir:</span>
-              <span class="text-xs font-semibold {{ $isFreeShipping ? 'text-[#34D399]' : 'text-[#C9A227]' }} tabular-nums">
-                {{ $isFreeShipping ? 'Gratis (Min. Rp 500k)' : 'Rp 15.000 (Flat)' }}
+              <span id="kurir-card-ongkir" class="text-xs font-semibold text-right tabular-nums {{ $defaultOngkir !== null ? 'text-[#C9A227]' : 'text-[#FBBF24]' }}">
+                @if($defaultOngkir !== null)
+                  Rp {{ number_format($defaultOngkir, 0, ',', '.') }} ({{ $selectedAddress->estimated_jarak_km }} km)
+                @else
+                  Rp {{ number_format($ratePerKm, 0, ',', '.') }}/km (Isi alamat)
+                @endif
               </span>
             </div>
           </label>
@@ -103,7 +121,14 @@
           <div class="space-y-3">
             @foreach($addresses as $addr)
               <label class="address-card relative flex items-start gap-3 p-4 rounded-sm bg-[#151B2C] border {{ $addr->id === ($selectedAddress->id ?? null) ? 'border-[#C9A227]' : 'border-white/10' }} cursor-pointer hover:border-white/30 transition-colors">
-                <input type="radio" name="address_id" value="{{ $addr->id }}" {{ $addr->id === ($selectedAddress->id ?? null) ? 'checked' : '' }} class="accent-[#C9A227] mt-1">
+                <input type="radio"
+                       name="address_id"
+                       value="{{ $addr->id }}"
+                       data-jarak="{{ $addr->estimated_jarak_km }}"
+                       data-ongkir="{{ $addr->estimated_ongkir }}"
+                       onchange="updateShipping()"
+                       {{ $addr->id === ($selectedAddress->id ?? null) ? 'checked' : '' }}
+                       class="accent-[#C9A227] mt-1">
                 <div class="flex-1 space-y-1 text-xs">
                   <div class="flex items-center gap-2">
                     <span class="font-bold text-white text-sm">{{ $addr->nama_penerima }}</span>
@@ -118,6 +143,9 @@
                   </div>
                   <p class="text-[#9AA3B2] font-mono tabular-nums">{{ $addr->no_hp }}</p>
                   <p class="text-[#E6E9EF] leading-relaxed">{{ $addr->formatted_full }}</p>
+                  <p class="text-[#C9A227] text-[11px] font-semibold tabular-nums pt-0.5">
+                    Perkiraan jarak: {{ $addr->estimated_jarak_km }} km &bull; Ongkir: Rp {{ number_format($addr->estimated_ongkir, 0, ',', '.') }}
+                  </p>
                 </div>
               </label>
             @endforeach
@@ -214,13 +242,22 @@
 
           <div class="flex justify-between text-[#A0AAB9]">
             <span>Biaya Pengiriman:</span>
-            <span class="font-medium tabular-nums {{ $defaultOngkir === 0 ? 'text-[#34D399]' : 'text-white' }}" id="display-ongkir">
-              {{ $defaultOngkir === 0 ? 'Gratis' : 'Rp ' . number_format($defaultOngkir, 0, ',', '.') }}
+            <span class="font-medium tabular-nums {{ $defaultOngkir !== null ? 'text-white' : 'text-[#FBBF24]' }}" id="display-ongkir">
+              @if($defaultOngkir !== null)
+                Rp {{ number_format($defaultOngkir, 0, ',', '.') }} ({{ $selectedAddress->estimated_jarak_km }} km)
+              @else
+                Belum ada alamat
+              @endif
             </span>
           </div>
 
           <div class="border-t border-white/10 pt-4 flex justify-between items-baseline">
-            <span class="text-xs font-semibold uppercase tracking-wider text-white">Total Tagihan:</span>
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-white block">Total Tagihan:</span>
+              <span id="display-total-note" class="text-[10px] text-[#FBBF24] {{ $defaultOngkir === null ? '' : 'hidden' }}">
+                Belum termasuk ongkir (Rp {{ number_format($ratePerKm, 0, ',', '.') }}/km)
+              </span>
+            </div>
             <span class="font-semibold text-2xl text-[#C9A227] tabular-nums" id="display-total">
               Rp {{ number_format($defaultTotal, 0, ',', '.') }}
             </span>
@@ -272,27 +309,7 @@
         <textarea name="alamat_lengkap" rows="2" required placeholder="Nama jalan, nomor rumah, RT/RW..." class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]"></textarea>
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Kecamatan</label>
-          <input type="text" name="kecamatan" required placeholder="Contoh: Koto Tangah" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Kota</label>
-          <input type="text" name="kota" required value="Padang" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Patokan Rumah</label>
-          <input type="text" name="patokan" placeholder="Depan masjid / pagar hitam" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Kode Pos</label>
-          <input type="text" name="kode_pos" placeholder="25175" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-      </div>
+      @include('partials.address-distance-fields')
 
       <label class="flex items-center gap-2 pt-1 cursor-pointer">
         <input type="checkbox" name="is_default" value="1" checked class="accent-[#C9A227]">
@@ -312,12 +329,27 @@
 </div>
 
 <script>
-  function updateShipping(method) {
+  function getSelectedMethod() {
+    const checked = document.querySelector('input[name="metode_pengiriman"]:checked');
+    return checked ? checked.value : 'kurir_toko';
+  }
+
+  function getSelectedAddressRadio() {
+    return document.querySelector('input[name="address_id"]:checked');
+  }
+
+  function updateShipping(methodOverride) {
+    const method = methodOverride || getSelectedMethod();
     const subtotal = parseInt(document.getElementById('display-subtotal').getAttribute('data-val'), 10);
     const sectionAlamat = document.getElementById('section-alamat');
     const sectionToko = document.getElementById('section-toko-fisik');
     const displayOngkir = document.getElementById('display-ongkir');
     const displayTotal = document.getElementById('display-total');
+    const displayTotalNote = document.getElementById('display-total-note');
+    const kurirCardOngkir = document.getElementById('kurir-card-ongkir');
+    const addrWarning = document.getElementById('checkout-address-warning');
+
+    if (addrWarning) addrWarning.classList.add('hidden');
 
     let ongkir = 0;
 
@@ -325,18 +357,34 @@
       ongkir = 0;
       sectionAlamat.classList.add('hidden');
       sectionToko.classList.remove('hidden');
-      displayOngkir.innerText = 'Gratis';
+      displayOngkir.innerText = 'Gratis (Ambil di Toko)';
       displayOngkir.className = 'font-medium tabular-nums text-[#34D399]';
+      if (displayTotalNote) displayTotalNote.classList.add('hidden');
     } else {
       sectionAlamat.classList.remove('hidden');
       sectionToko.classList.add('hidden');
-      ongkir = subtotal >= 500000 ? 0 : 15000;
-      if (ongkir === 0) {
-        displayOngkir.innerText = 'Gratis (Min. Rp 500k)';
-        displayOngkir.className = 'font-medium tabular-nums text-[#34D399]';
+
+      const addrRadio = getSelectedAddressRadio();
+      if (!addrRadio) {
+        ongkir = 0;
+        displayOngkir.innerText = 'Belum ada alamat';
+        displayOngkir.className = 'font-medium tabular-nums text-[#FBBF24]';
+        if (displayTotalNote) displayTotalNote.classList.remove('hidden');
+        if (kurirCardOngkir) {
+          kurirCardOngkir.innerText = 'Rp {{ number_format($ratePerKm, 0, ",", ".") }}/km (Isi alamat)';
+          kurirCardOngkir.className = 'text-xs font-semibold text-right tabular-nums text-[#FBBF24]';
+        }
       } else {
-        displayOngkir.innerText = 'Rp ' + ongkir.toLocaleString('id-ID');
+        const jarak = parseInt(addrRadio.getAttribute('data-jarak') || '1', 10);
+        ongkir = parseInt(addrRadio.getAttribute('data-ongkir') || '{{ $ratePerKm }}', 10);
+        const ongkirText = 'Rp ' + ongkir.toLocaleString('id-ID') + ' (' + jarak + ' km)';
+        displayOngkir.innerText = ongkirText;
         displayOngkir.className = 'font-medium tabular-nums text-white';
+        if (displayTotalNote) displayTotalNote.classList.add('hidden');
+        if (kurirCardOngkir) {
+          kurirCardOngkir.innerText = ongkirText;
+          kurirCardOngkir.className = 'text-xs font-semibold text-right tabular-nums text-[#C9A227]';
+        }
       }
     }
 
@@ -352,11 +400,21 @@
     document.getElementById('address-modal').classList.add('hidden');
   }
 
-  // Anti double submit
-  document.getElementById('checkout-form').addEventListener('submit', function() {
+  // Validasi alamat & anti double submit
+  document.getElementById('checkout-form').addEventListener('submit', function(e) {
+    if (getSelectedMethod() === 'kurir_toko' && !getSelectedAddressRadio()) {
+      e.preventDefault();
+      const addrWarning = document.getElementById('checkout-address-warning');
+      if (addrWarning) addrWarning.classList.remove('hidden');
+      document.getElementById('section-alamat').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     const btn = document.getElementById('btn-submit-order');
     btn.disabled = true;
     btn.innerHTML = '<span class="animate-spin inline-block mr-2">⟳</span> Memproses Pesanan...';
   });
+
+  document.addEventListener('DOMContentLoaded', () => updateShipping());
 </script>
 @endsection

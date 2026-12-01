@@ -15,21 +15,24 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
+    public const SHIPPING_RATE_PER_KM = Address::SHIPPING_RATE_PER_KM;
+
     /**
-     * Hitung ongkos kirim berdasarkan metode dan subtotal
+     * Hitung ongkos kirim:
+     * - Gratis (Rp 0) HANYA jika ambil langsung di toko.
+     * - Jika diantar kurir toko: perkiraan jarak (km) x Rp 2.000/km.
      */
-    public function calculateShipping(string $metodePengiriman, int $subtotal): int
+    public function calculateShipping(string $metodePengiriman, ?Address $address = null): int
     {
         if ($metodePengiriman === 'ambil_di_toko') {
             return 0;
         }
 
-        // Untuk kurir_toko (Kota Padang): gratis jika belanja >= 500.000, selain itu flat 15.000
-        if ($subtotal >= 500000) {
+        if (! $address) {
             return 0;
         }
 
-        return 15000;
+        return max(1, $address->estimated_jarak_km) * self::SHIPPING_RATE_PER_KM;
     }
 
     /**
@@ -90,11 +93,10 @@ class OrderService
             }
 
             $metodePengiriman = $data['metode_pengiriman'];
-            $ongkir = $this->calculateShipping($metodePengiriman, $subtotal);
-            $totalHarga = $subtotal + $ongkir;
             $metodePembayaran = $data['metode_pembayaran'];
 
-            // Setup Snapshot Alamat
+            // Setup Snapshot Alamat & hitung ongkir berdasarkan jarak
+            $address = null;
             if ($metodePengiriman === 'ambil_di_toko') {
                 $penerimaNama = $user->name;
                 $penerimaHp = $data['no_hp'] ?? ($user->defaultAddress()?->no_hp ?? '-');
@@ -104,12 +106,12 @@ class OrderService
                 $patokan = 'Depan Kampus / Pusat Toko Tuan Parfum';
             } else {
                 $address = Address::where('user_id', $user->id)
-                    ->where('id', $data['address_id'])
+                    ->where('id', $data['address_id'] ?? 0)
                     ->first();
 
                 if (!$address) {
                     throw ValidationException::withMessages([
-                        'address_id' => 'Alamat pengiriman tidak ditemukan.',
+                        'address_id' => 'Silakan tambahkan atau pilih alamat pengiriman terlebih dahulu.',
                     ]);
                 }
 
@@ -120,6 +122,9 @@ class OrderService
                 $kota = $address->kota;
                 $patokan = $address->patokan;
             }
+
+            $ongkir = $this->calculateShipping($metodePengiriman, $address);
+            $totalHarga = $subtotal + $ongkir;
 
             // Tentukan status awal
             // COD langsung diproses, Transfer Bank menunggu bukti pembayaran

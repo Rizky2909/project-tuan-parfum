@@ -52,21 +52,22 @@ class CheckoutController extends Controller
             return $item->subtotal;
         });
 
-        $freeShippingThreshold = 500000;
-        $isFreeShipping = $subtotal >= $freeShippingThreshold;
-        $remainingForFreeShipping = max(0, $freeShippingThreshold - $subtotal);
+        $hasAddress = $addresses->isNotEmpty();
+        $ratePerKm = OrderService::SHIPPING_RATE_PER_KM;
 
-        // Estimasi ongkir default kurir toko
-        $defaultOngkir = $this->orderService->calculateShipping('kurir_toko', $subtotal);
-        $defaultTotal = $subtotal + $defaultOngkir;
+        // Ongkir hanya dihitung jika alamat tersedia; jika alamat kosong bernilai null (belum ditentukan)
+        $defaultOngkir = $selectedAddress
+            ? $this->orderService->calculateShipping('kurir_toko', $selectedAddress)
+            : null;
+        $defaultTotal = $subtotal + ($defaultOngkir ?? 0);
 
         return view('pages.pelanggan.checkout', compact(
             'cartItems',
             'addresses',
             'selectedAddress',
+            'hasAddress',
+            'ratePerKm',
             'subtotal',
-            'isFreeShipping',
-            'remainingForFreeShipping',
             'defaultOngkir',
             'defaultTotal'
         ));

@@ -65,22 +65,15 @@
       <!-- Kolom Kiri: Daftar Item (8 Kolom) -->
       <div class="lg:col-span-8 space-y-4 reveal-on-scroll">
 
-        <!-- Banner Progres Gratis Ongkir -->
-        <div class="p-4 rounded-sm bg-[#151B2C] border border-white/10 space-y-2">
-          <div class="flex items-center justify-between text-xs">
-            <span class="flex items-center gap-2 text-[#E6E9EF]">
-              <i class="bi bi-truck text-[#C9A227]"></i>
-              @if($isFreeShipping)
-                <span class="text-[#34D399] font-medium">Selamat! Pesanan Anda berhak atas Gratis Ongkir Kurir Padang</span>
-              @else
-                <span>Tambah <strong class="text-[#C9A227] tabular-nums">Rp {{ number_format($remainingForFreeShipping, 0, ',', '.') }}</strong> lagi untuk <strong>Gratis Ongkir</strong></span>
-              @endif
+        <!-- Banner Info Biaya Pengiriman -->
+        <div class="p-4 rounded-sm bg-[#151B2C] border border-white/10 flex items-center justify-between gap-3 text-xs">
+          <span class="flex items-center gap-2 text-[#E6E9EF]">
+            <i class="bi bi-truck text-[#C9A227]"></i>
+            <span>
+              Pengantaran kurir toko dikenakan tarif perkiraan <strong class="text-[#C9A227] tabular-nums">Rp {{ number_format($ratePerKm, 0, ',', '.') }}/km</strong> dari toko.
+              <span class="text-[#34D399] font-medium">Gratis ongkir</span> khusus untuk <strong class="text-white">Ambil di Toko</strong>.
             </span>
-            <span class="text-[#9AA3B2] font-mono tabular-nums text-[11px]">{{ $progressPercent }}%</span>
-          </div>
-          <div class="w-full bg-[#101623] h-1.5 rounded-sm overflow-hidden border border-white/5">
-            <div class="bg-[#C9A227] h-full transition-all duration-500" style="width: {{ $progressPercent }}%;"></div>
-          </div>
+          </span>
         </div>
 
         <!-- Tabel Item Keranjang -->
@@ -214,11 +207,9 @@
             </div>
             <div class="flex justify-between text-[#A0AAB9]">
               <span>Estimasi Pengiriman:</span>
-              @if($isFreeShipping)
-                <span class="text-[#34D399] font-medium text-xs uppercase tracking-wider">Gratis (Padang Area)</span>
-              @else
-                <span class="text-white font-medium tabular-nums text-xs">Dihitung di Checkout</span>
-              @endif
+              <span class="text-white font-medium tabular-nums text-xs text-right">
+                Rp {{ number_format($ratePerKm, 0, ',', '.') }}/km (Gratis Ambil di Toko)
+              </span>
             </div>
             <div class="border-t border-white/10 pt-4 flex justify-between items-baseline">
               <span class="text-xs font-semibold uppercase tracking-wider text-white">Subtotal Akhir:</span>

@@ -80,6 +80,44 @@
           </div>
         </form>
       </div>
+
+      <!-- Ringkasan Alamat Pengiriman Utama -->
+      @php
+        $primaryAddress = $addresses->firstWhere('is_default', true) ?? $addresses->first();
+      @endphp
+      <div class="card-luxury p-6 sm:p-8 space-y-4 rounded-sm bg-[#101623] border border-white/10">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <h2 class="font-serif text-xl font-bold text-white tracking-wide">
+            Alamat Pengiriman Utama
+          </h2>
+          <a href="{{ route('alamat.index') }}" class="text-xs text-[#C9A227] hover:underline uppercase tracking-wider font-semibold">
+            {{ $primaryAddress ? 'Kelola Alamat' : '+ Tambah Alamat' }}
+          </a>
+        </div>
+
+        @if($primaryAddress)
+          <div class="text-xs space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-sm">{{ $primaryAddress->nama_penerima }}</span>
+              <span class="px-2 py-0.5 bg-[#C9A227]/15 border border-[#C9A227]/30 text-[#C9A227] text-[10px] uppercase font-semibold rounded-sm">
+                {{ $primaryAddress->label }}
+              </span>
+            </div>
+            <p class="text-[#9AA3B2] font-mono">{{ $primaryAddress->no_hp }}</p>
+            <p class="text-[#E6E9EF] leading-relaxed">{{ $primaryAddress->formatted_full }}</p>
+            <p class="text-[#C9A227] font-semibold tabular-nums pt-1">
+              Perkiraan jarak dari toko: {{ $primaryAddress->estimated_jarak_km }} km (Ongkir: Rp {{ number_format($primaryAddress->estimated_ongkir, 0, ',', '.') }})
+            </p>
+          </div>
+        @else
+          <div class="p-4 rounded-sm bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span>Alamat di profil Anda masih kosong. Tambahkan alamat untuk pengantaran kurir toko (Rp {{ number_format(\App\Models\Address::SHIPPING_RATE_PER_KM, 0, ',', '.') }}/km).</span>
+            <a href="{{ route('alamat.index') }}" class="btn-gold px-4 py-2 rounded-sm text-[11px] uppercase tracking-wider whitespace-nowrap">
+              Isi Alamat Sekarang
+            </a>
+          </div>
+        @endif
+      </div>
     </div>
 
   </div>

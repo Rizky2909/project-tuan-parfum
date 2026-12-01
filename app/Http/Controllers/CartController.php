@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CartItem;
 use App\Models\Parfum;
+use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -24,18 +25,12 @@ class CartController extends Controller
             return $item->subtotal;
         });
 
-        // Threshold gratis ongkir: Rp 500.000
-        $freeShippingThreshold = 500000;
-        $isFreeShipping = $subtotal >= $freeShippingThreshold;
-        $remainingForFreeShipping = max(0, $freeShippingThreshold - $subtotal);
-        $progressPercent = min(100, (int) round(($subtotal / $freeShippingThreshold) * 100));
+        $ratePerKm = OrderService::SHIPPING_RATE_PER_KM;
 
         return view('pages.pelanggan.keranjang', compact(
             'cartItems',
             'subtotal',
-            'isFreeShipping',
-            'remainingForFreeShipping',
-            'progressPercent'
+            'ratePerKm'
         ));
     }
 

@@ -65,6 +65,11 @@
             @if($addr->patokan)
               <p class="text-[11px] text-[#C9A227]/90 italic">Patokan: {{ $addr->patokan }}</p>
             @endif
+            <div class="pt-1 flex items-center gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded-sm bg-[#161E2E] border border-white/10 text-[#C9A227] font-semibold tabular-nums">
+                Perkiraan jarak: {{ $addr->estimated_jarak_km }} km &bull; Ongkir: Rp {{ number_format($addr->estimated_ongkir, 0, ',', '.') }}
+              </span>
+            </div>
           </div>
 
           <div class="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
@@ -125,27 +130,7 @@
         <textarea name="alamat_lengkap" rows="2" required placeholder="Nama jalan, nomor rumah, RT/RW..." class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]"></textarea>
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Kecamatan</label>
-          <input type="text" name="kecamatan" required placeholder="Contoh: Koto Tangah" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Kota</label>
-          <input type="text" name="kota" required value="Padang" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Patokan Rumah</label>
-          <input type="text" name="patokan" placeholder="Depan masjid / pagar hitam" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-        <div>
-          <label class="block font-semibold uppercase tracking-wider text-[#A0AAB9] mb-1">Kode Pos</label>
-          <input type="text" name="kode_pos" placeholder="25175" class="w-full bg-[#151B2C] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227]">
-        </div>
-      </div>
+      @include('partials.address-distance-fields')
 
       <label class="flex items-center gap-2 pt-1 cursor-pointer">
         <input type="checkbox" name="is_default" value="1" checked class="accent-[#C9A227]">
