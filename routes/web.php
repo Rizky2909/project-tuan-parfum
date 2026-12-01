@@ -123,10 +123,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/pesanan/{id}/kurir', [AdminOrderController::class, 'assignCourier'])->name('pesanan.kurir');
     Route::post('/pesanan/{id}/batal', [AdminOrderController::class, 'cancel'])->name('pesanan.batal');
 
+    // Manajemen Stok Inventaris (Terhubung dengan data Parfum)
+    Route::get('/stok', [ParfumController::class, 'stok'])->name('stok');
+    Route::post('/stok', [ParfumController::class, 'updateStok'])->name('stok.update');
+
+    // Laporan Penjualan (Terhubung dengan data Pesanan Selesai)
+    Route::get('/laporan', [AdminOrderController::class, 'laporan'])->name('laporan');
+
     // Menu Manajemen Lainnya
-    Route::view('/stok', 'pages.admin.stok')->name('stok');
     Route::view('/kategori', 'pages.admin.kategori')->name('kategori');
-    Route::view('/laporan', 'pages.admin.laporan')->name('laporan');
 });
 
 // ==========================================

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Parfum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -175,5 +176,80 @@ class ParfumController extends Controller
 
         return redirect()->route('admin.parfum')
             ->with('success', 'Produk parfum telah dihapus.');
+    }
+
+    /**
+     * Menampilkan halaman Manajemen Stok yang terhubung langsung dengan tabel parfums
+     */
+    public function stok(Request $request)
+    {
+        $query = Parfum::query();
+
+        if ($request->filled('q')) {
+            $q = trim($request->query('q'));
+            $query->where(function ($w) use ($q) {
+                $w->where('nama', 'like', "%{$q}%")
+                  ->orWhere('kategori', 'like', "%{$q}%");
+            });
+        }
+
+        $parfums = $query->latest()->get();
+
+        return view('pages.admin.stok', compact('parfums'));
+    }
+
+    /**
+     * Menyimpan penyesuaian stok (+/-) untuk satu atau beberapa varian parfum
+     */
+    public function updateStok(Request $request)
+    {
+        $validated = $request->validate([
+            'adjustments'   => 'required|array',
+            'adjustments.*' => 'nullable|integer',
+        ], [
+            'adjustments.required'  => 'Tidak ada data penyesuaian stok yang dikirim.',
+            'adjustments.*.integer' => 'Nilai penyesuaian stok harus berupa angka bulat.',
+        ]);
+
+        $adjustments = $validated['adjustments'];
+
+        $updatedCount = DB::transaction(function () use ($adjustments) {
+            $ids = array_keys($adjustments);
+            $parfums = Parfum::whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
+            $changed = 0;
+
+            foreach ($adjustments as $parfumId => $deltaRaw) {
+                $delta = (int) ($deltaRaw ?? 0);
+                if ($delta === 0) {
+                    continue;
+                }
+
+                $parfum = $parfums->get((int) $parfumId);
+                if (! $parfum) {
+                    continue;
+                }
+
+                $newStok = $parfum->stok + $delta;
+                if ($newStok < 0) {
+                    throw ValidationException::withMessages([
+                        'adjustments.' . $parfumId => 'Stok akhir untuk "' . $parfum->nama . '" tidak boleh kurang dari 0 (stok saat ini: ' . $parfum->stok . ' botol).',
+                    ]);
+                }
+
+                $parfum->stok = $newStok;
+                $parfum->save();
+                $changed++;
+            }
+
+            return $changed;
+        });
+
+        if ($updatedCount === 0) {
+            return redirect()->route('admin.stok')
+                ->with('info', 'Tidak ada perubahan stok yang disimpan (semua nilai penyesuaian 0).');
+        }
+
+        return redirect()->route('admin.stok')
+            ->with('success', "Penyesuaian stok berhasil disimpan untuk {$updatedCount} varian parfum.");
     }
 }

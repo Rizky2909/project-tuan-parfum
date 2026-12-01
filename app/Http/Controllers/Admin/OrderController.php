@@ -7,8 +7,10 @@ use App\Models\Order;
 use App\Models\Parfum;
 use App\Models\User;
 use App\Services\OrderService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class OrderController extends Controller
 {
@@ -204,5 +206,61 @@ class OrderController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Menampilkan Laporan Penjualan berdasarkan rentang tanggal yang valid
+     */
+    public function laporan(Request $request)
+    {
+        $defaultAwal = now()->startOfMonth()->format('Y-m-d');
+        $defaultAkhir = now()->format('Y-m-d');
+
+        if ($request->hasAny(['tanggal_awal', 'tanggal_akhir'])) {
+            $validator = Validator::make($request->only(['tanggal_awal', 'tanggal_akhir']), [
+                'tanggal_awal'  => 'required|date',
+                'tanggal_akhir' => 'required|date|after_or_equal:tanggal_awal',
+            ], [
+                'tanggal_awal.required'        => 'Tanggal awal wajib diisi.',
+                'tanggal_awal.date'            => 'Format tanggal awal tidak valid.',
+                'tanggal_akhir.required'       => 'Tanggal akhir wajib diisi.',
+                'tanggal_akhir.date'           => 'Format tanggal akhir tidak valid.',
+                'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh lebih awal dari tanggal awal.',
+            ]);
+
+            if ($validator->fails()) {
+                return redirect()->route('admin.laporan')
+                    ->withErrors($validator)
+                    ->withInput();
+            }
+
+            $tanggalAwal = Carbon::parse($request->query('tanggal_awal'))->format('Y-m-d');
+            $tanggalAkhir = Carbon::parse($request->query('tanggal_akhir'))->format('Y-m-d');
+        } else {
+            $tanggalAwal = $defaultAwal;
+            $tanggalAkhir = $defaultAkhir;
+        }
+
+        $start = Carbon::parse($tanggalAwal)->startOfDay();
+        $end = Carbon::parse($tanggalAkhir)->endOfDay();
+
+        $orders = Order::with(['items', 'user'])
+            ->where('status', 'selesai')
+            ->whereBetween('created_at', [$start, $end])
+            ->latest()
+            ->get();
+
+        $totalTransaksi = $orders->count();
+        $totalPendapatan = (int) $orders->sum('total_harga');
+        $totalBotol = (int) $orders->sum(fn (Order $order) => $order->items->sum('qty'));
+
+        return view('pages.admin.laporan', compact(
+            'orders',
+            'tanggalAwal',
+            'tanggalAkhir',
+            'totalTransaksi',
+            'totalPendapatan',
+            'totalBotol'
+        ));
     }
 }
