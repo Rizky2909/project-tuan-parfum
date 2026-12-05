@@ -7,6 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <script>document.documentElement.classList.replace('no-js', 'js-ready');</script>
   <title>@yield('title', 'Panel Kurir') – Tuan Parfum</title>
+  <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +28,9 @@
   <header class="sticky top-0 z-40 bg-[#101623] border-b border-white/10 shadow-md">
     <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-sm border border-[#C9A227] flex items-center justify-center text-[#C9A227] font-serif font-bold text-sm">
-          TP
-        </div>
+        <img src="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2"
+             alt="Logo Tuan Parfum"
+             class="w-9 h-9 rounded-sm object-cover border border-[#C9A227]/70 bg-[#0D121D] shrink-0">
         <div>
           <span class="font-serif font-bold text-base tracking-widest text-white uppercase block leading-tight">
             TUAN PARFUM

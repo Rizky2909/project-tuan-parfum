@@ -7,6 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <script>document.documentElement.classList.replace('no-js', 'js-ready');</script>
   <title>@yield('title', 'Tuan Parfum') – Haute Parfumerie</title>
+  <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,9 +31,9 @@
 
         <!-- Brand Logo -->
         <a href="{{ route('beranda') }}" class="flex items-center gap-3 group transition-transform duration-200">
-          <div class="w-11 h-11 rounded-sm border border-[#C9A227] flex items-center justify-center text-[#C9A227] font-serif text-lg font-bold tracking-widest group-hover:border-[#DFB942] group-hover:scale-105 transition-all duration-300">
-            TP
-          </div>
+          <img src="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2"
+               alt="Logo Tuan Parfum"
+               class="w-11 h-11 rounded-sm object-cover border border-[#C9A227]/70 bg-[#0D121D] shrink-0 group-hover:border-[#DFB942] group-hover:scale-105 transition-all duration-300">
           <div class="flex flex-col">
             <span class="font-serif font-bold text-lg md:text-xl tracking-[0.24em] text-[#E6E9EF] uppercase leading-tight group-hover:text-white transition-colors">
               TUAN PARFUM
@@ -245,9 +246,9 @@
         <!-- Column 1: Brand Info -->
         <div class="lg:col-span-5 space-y-4">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-sm border border-[#C9A227] flex items-center justify-center text-[#C9A227] font-serif text-base font-bold tracking-widest">
-              TP
-            </div>
+            <img src="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2"
+                 alt="Logo Tuan Parfum"
+                 class="w-12 h-12 rounded-sm object-cover border border-[#C9A227]/70 bg-[#0D121D] shrink-0">
             <div class="flex flex-col">
               <span class="font-serif font-bold text-lg tracking-[0.24em] text-[#E6E9EF] uppercase leading-tight">
                 TUAN PARFUM

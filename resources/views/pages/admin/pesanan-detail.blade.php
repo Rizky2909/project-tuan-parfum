@@ -31,6 +31,9 @@
   <!-- Cetak Struk Thermal / Label Pengiriman Khusus Media Print -->
   <div class="hidden print:block p-8 bg-white text-black font-sans text-xs space-y-4">
     <div class="border-b-2 border-black pb-3 text-center">
+      <img src="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2"
+           alt="Logo Tuan Parfum"
+           class="w-14 h-14 mx-auto mb-2 rounded-sm object-cover border border-black/20">
       <h2 class="text-lg font-bold uppercase tracking-widest font-serif">TUAN PARFUM</h2>
       <p class="text-[10px]">Jl. Raya Sungai Bangek, Balai Gadang, Koto Tangah, Padang</p>
       <p class="text-[10px] font-mono">No. Pesanan: #{{ $order->kode_order }} | {{ $order->created_at->format('d/m/Y H:i') }}</p>
