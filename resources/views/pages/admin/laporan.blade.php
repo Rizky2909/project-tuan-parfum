@@ -10,7 +10,15 @@
     <div>
       <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white tracking-wide">Laporan Penjualan</h1>
       <p class="text-xs text-[#A0AAB9] uppercase tracking-[0.14em] mt-1">
-        Rekapitulasi pendapatan dan kuantitas produk terdistribusi ({{ \Carbon\Carbon::parse($tanggalAwal)->format('d M Y') }} – {{ \Carbon\Carbon::parse($tanggalAkhir)->format('d M Y') }})
+        @if($tanggalAwal && $tanggalAkhir)
+          Rekapitulasi pendapatan dan kuantitas produk terdistribusi ({{ \Carbon\Carbon::parse($tanggalAwal)->format('d M Y') }} – {{ \Carbon\Carbon::parse($tanggalAkhir)->format('d M Y') }})
+        @elseif($tanggalAwal)
+          Rekapitulasi pendapatan dan kuantitas produk terdistribusi (Mulai {{ \Carbon\Carbon::parse($tanggalAwal)->format('d M Y') }})
+        @elseif($tanggalAkhir)
+          Rekapitulasi pendapatan dan kuantitas produk terdistribusi (Sampai {{ \Carbon\Carbon::parse($tanggalAkhir)->format('d M Y') }})
+        @else
+          Rekapitulasi pendapatan dan kuantitas produk terdistribusi (Semua Periode)
+        @endif
       </p>
     </div>
   </div>
@@ -39,9 +47,8 @@
         <input type="date"
                id="tanggal_awal"
                name="tanggal_awal"
-               required
                value="{{ old('tanggal_awal', $tanggalAwal) }}"
-               max="{{ old('tanggal_akhir', $tanggalAkhir) }}"
+               @if(old('tanggal_akhir', $tanggalAkhir)) max="{{ old('tanggal_akhir', $tanggalAkhir) }}" @endif
                class="w-full bg-[#161E2E] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227] [color-scheme:dark]">
       </div>
       <div class="flex-1">
@@ -49,16 +56,15 @@
         <input type="date"
                id="tanggal_akhir"
                name="tanggal_akhir"
-               required
                value="{{ old('tanggal_akhir', $tanggalAkhir) }}"
-               min="{{ old('tanggal_awal', $tanggalAwal) }}"
+               @if(old('tanggal_awal', $tanggalAwal)) min="{{ old('tanggal_awal', $tanggalAwal) }}" @endif
                class="w-full bg-[#161E2E] border border-white/10 rounded-sm px-3 py-2 text-white focus:outline-none focus:border-[#C9A227] [color-scheme:dark]">
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button type="submit" class="btn-gold px-5 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer">
           Tampilkan
         </button>
-        @if(request()->hasAny(['tanggal_awal', 'tanggal_akhir']))
+        @if($tanggalAwal || $tanggalAkhir)
           <a href="{{ route('admin.laporan') }}"
              class="px-4 py-2.5 rounded-sm border border-white/10 text-xs font-semibold uppercase tracking-wider text-[#A0AAB9] hover:border-[#C9A227] hover:text-white transition-colors">
             Reset
@@ -86,6 +92,22 @@
       <span class="text-xs text-[#A0AAB9] uppercase tracking-wider block">Botol Extrait Terjual</span>
       <div class="text-2xl font-bold text-[#C9A227] tabular-nums">{{ $totalBotol }} Botol</div>
     </div>
+  </div>
+
+  <!-- Grafik Penjualan Sesuai Filter Laporan -->
+  <div class="reveal-on-scroll card-luxury p-6 rounded-sm bg-[#101623] border border-white/10 space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="font-serif text-lg font-bold text-white tracking-wide">Grafik Penjualan</h2>
+        <p class="text-xs text-[#A0AAB9] mt-0.5">{{ $grafikLaporan['subtitle'] ?? 'Performa transaksi selesai' }}</p>
+      </div>
+      <div class="text-xs text-[#A0AAB9] tabular-nums">
+        {{ $grafikLaporan['avg_label'] ?? 'Rata-rata:' }}
+        <strong class="text-white ml-1">Rp {{ number_format($grafikLaporan['avg_value'] ?? 0, 0, ',', '.') }}</strong>
+      </div>
+    </div>
+
+    @include('partials.sales-chart-bars', ['chart' => $grafikLaporan])
   </div>
 
   <!-- Tabel Rekap Transaksi -->
@@ -127,7 +149,7 @@
           @empty
             <tr>
               <td colspan="5" class="py-10 text-center text-xs text-[#A0AAB9]">
-                Belum ada transaksi pesanan selesai pada rentang tanggal ini.
+                {{ ($tanggalAwal || $tanggalAkhir) ? 'Belum ada transaksi pesanan selesai pada rentang tanggal ini.' : 'Belum ada transaksi pesanan selesai.' }}
               </td>
             </tr>
           @endforelse
