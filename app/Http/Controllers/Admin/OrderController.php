@@ -51,6 +51,58 @@ class OrderController extends Controller
             ->take(5)
             ->get();
 
+        // 8. Data Grafik Penjualan (disinkronkan dengan Laporan Penjualan berdasarkan created_at)
+        $completedOrders = Order::where('status', 'selesai')
+            ->orderBy('created_at')
+            ->get(['total_harga', 'created_at']);
+
+        $weeklyStart = now()->subDays(6)->startOfDay();
+        $weeklyEnd = now()->endOfDay();
+
+        $monthlyStart = now()->subMonths(5)->startOfMonth();
+        $monthlyEnd = now()->endOfMonth();
+
+        $earliestOrderDate = $completedOrders->first()?->created_at
+            ? Carbon::parse($completedOrders->first()->created_at)->startOfMonth()
+            : $monthlyStart->copy();
+        $allStart = $earliestOrderDate->lessThan($monthlyStart) ? $earliestOrderDate : $monthlyStart->copy();
+
+        $grafikPenjualan = [
+            'semua' => $this->buildSalesChartSeries(
+                $completedOrders,
+                'monthly',
+                $allStart,
+                $monthlyEnd,
+                'Seluruh transaksi selesai (Semua Periode)',
+                'Rata-rata penjualan bulanan:',
+                route('admin.laporan')
+            ),
+            'mingguan' => $this->buildSalesChartSeries(
+                $completedOrders,
+                'daily',
+                $weeklyStart,
+                $weeklyEnd,
+                'Performa transaksi 7 hari terakhir',
+                'Rata-rata penjualan harian:',
+                route('admin.laporan', [
+                    'tanggal_awal' => $weeklyStart->format('Y-m-d'),
+                    'tanggal_akhir' => $weeklyEnd->format('Y-m-d'),
+                ])
+            ),
+            'bulanan' => $this->buildSalesChartSeries(
+                $completedOrders,
+                'monthly',
+                $monthlyStart,
+                $monthlyEnd,
+                'Performa transaksi 6 bulan terakhir',
+                'Rata-rata penjualan bulanan:',
+                route('admin.laporan', [
+                    'tanggal_awal' => $monthlyStart->format('Y-m-d'),
+                    'tanggal_akhir' => $monthlyEnd->format('Y-m-d'),
+                ])
+            ),
+        ];
+
         return view('pages.admin.dashboard', compact(
             'totalPendapatan',
             'menungguVerifikasiCount',
@@ -59,8 +111,98 @@ class OrderController extends Controller
             'pesananSelesaiCount',
             'stokRendah',
             'stokRendahCount',
-            'pesananTerbaru'
+            'pesananTerbaru',
+            'grafikPenjualan'
         ));
+    }
+
+    /**
+     * Bangun data seri grafik penjualan berdasarkan created_at agar konsisten dengan Laporan Penjualan
+     */
+    protected function buildSalesChartSeries(
+        $orders,
+        string $mode,
+        Carbon $start,
+        Carbon $end,
+        string $subtitle,
+        string $avgLabel,
+        ?string $reportUrl = null
+    ): array {
+        $dayNames = [
+            0 => 'Min', 1 => 'Sen', 2 => 'Sel', 3 => 'Rab',
+            4 => 'Kam', 5 => 'Jum', 6 => 'Sab',
+        ];
+        $monthNames = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+
+        $buckets = [];
+        $cursor = $start->copy();
+
+        if ($mode === 'daily') {
+            $cursor->startOfDay();
+            $limit = $end->copy()->startOfDay();
+            while ($cursor->lessThanOrEqualTo($limit)) {
+                $key = $cursor->format('Y-m-d');
+                $buckets[$key] = [
+                    'label' => $start->diffInDays($end) <= 7
+                        ? $dayNames[$cursor->dayOfWeek]
+                        : $cursor->format('d') . ' ' . $monthNames[$cursor->month],
+                    'full_label' => $dayNames[$cursor->dayOfWeek] . ', ' . $cursor->format('d') . ' ' . $monthNames[$cursor->month] . ' ' . $cursor->format('Y'),
+                    'total' => 0,
+                    'count' => 0,
+                ];
+                $cursor->addDay();
+            }
+        } else {
+            $cursor->startOfMonth();
+            $limit = $end->copy()->startOfMonth();
+            while ($cursor->lessThanOrEqualTo($limit)) {
+                $key = $cursor->format('Y-m');
+                $buckets[$key] = [
+                    'label' => $monthNames[$cursor->month] . ($start->year !== $end->year ? ' ' . $cursor->format('y') : ''),
+                    'full_label' => $monthNames[$cursor->month] . ' ' . $cursor->format('Y'),
+                    'total' => 0,
+                    'count' => 0,
+                ];
+                $cursor->addMonth();
+            }
+        }
+
+        foreach ($orders as $order) {
+            if (!$order->created_at) {
+                continue;
+            }
+            $dt = Carbon::parse($order->created_at);
+            if ($dt->lessThan($start) || $dt->greaterThan($end)) {
+                continue;
+            }
+
+            $key = $mode === 'daily' ? $dt->format('Y-m-d') : $dt->format('Y-m');
+            if (isset($buckets[$key])) {
+                $buckets[$key]['total'] += (int) $order->total_harga;
+                $buckets[$key]['count']++;
+            }
+        }
+
+        $items = array_values($buckets);
+        $max = max(array_column($items, 'total') ?: [0]);
+        $total = (int) array_sum(array_column($items, 'total'));
+        $totalCount = (int) array_sum(array_column($items, 'count'));
+        $bucketCount = max(1, count($items));
+
+        return [
+            'subtitle' => $subtitle,
+            'avg_label' => $avgLabel,
+            'avg_value' => (int) round($total / $bucketCount),
+            'total' => $total,
+            'total_count' => $totalCount,
+            'max' => (int) $max,
+            'items' => $items,
+            'report_url' => $reportUrl,
+        ];
     }
 
     /**
@@ -239,21 +381,26 @@ class OrderController extends Controller
     }
 
     /**
-     * Menampilkan Laporan Penjualan berdasarkan rentang tanggal yang valid
+     * Menampilkan Laporan Penjualan (semua transaksi selesai jika tanggal tidak diset)
      */
     public function laporan(Request $request)
     {
-        $defaultAwal = now()->startOfMonth()->format('Y-m-d');
-        $defaultAkhir = now()->format('Y-m-d');
+        $rawAwal = $request->query('tanggal_awal');
+        $rawAkhir = $request->query('tanggal_akhir');
+        $hasAwal = filled($rawAwal);
+        $hasAkhir = filled($rawAkhir);
 
-        if ($request->hasAny(['tanggal_awal', 'tanggal_akhir'])) {
-            $validator = Validator::make($request->only(['tanggal_awal', 'tanggal_akhir']), [
-                'tanggal_awal'  => 'required|date',
-                'tanggal_akhir' => 'required|date|after_or_equal:tanggal_awal',
-            ], [
-                'tanggal_awal.required'        => 'Tanggal awal wajib diisi.',
+        if ($hasAwal || $hasAkhir) {
+            $rules = [
+                'tanggal_awal'  => 'nullable|date',
+                'tanggal_akhir' => 'nullable|date',
+            ];
+            if ($hasAwal && $hasAkhir) {
+                $rules['tanggal_akhir'] .= '|after_or_equal:tanggal_awal';
+            }
+
+            $validator = Validator::make($request->only(['tanggal_awal', 'tanggal_akhir']), $rules, [
                 'tanggal_awal.date'            => 'Format tanggal awal tidak valid.',
-                'tanggal_akhir.required'       => 'Tanggal akhir wajib diisi.',
                 'tanggal_akhir.date'           => 'Format tanggal akhir tidak valid.',
                 'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh lebih awal dari tanggal awal.',
             ]);
@@ -263,26 +410,63 @@ class OrderController extends Controller
                     ->withErrors($validator)
                     ->withInput();
             }
-
-            $tanggalAwal = Carbon::parse($request->query('tanggal_awal'))->format('Y-m-d');
-            $tanggalAkhir = Carbon::parse($request->query('tanggal_akhir'))->format('Y-m-d');
-        } else {
-            $tanggalAwal = $defaultAwal;
-            $tanggalAkhir = $defaultAkhir;
         }
 
-        $start = Carbon::parse($tanggalAwal)->startOfDay();
-        $end = Carbon::parse($tanggalAkhir)->endOfDay();
+        $tanggalAwal = $hasAwal ? Carbon::parse($rawAwal)->format('Y-m-d') : null;
+        $tanggalAkhir = $hasAkhir ? Carbon::parse($rawAkhir)->format('Y-m-d') : null;
 
-        $orders = Order::with(['items', 'user'])
-            ->where('status', 'selesai')
-            ->whereBetween('created_at', [$start, $end])
-            ->latest()
-            ->get();
+        $query = Order::with(['items', 'user'])
+            ->where('status', 'selesai');
+
+        if ($tanggalAwal) {
+            $query->where('created_at', '>=', Carbon::parse($tanggalAwal)->startOfDay());
+        }
+        if ($tanggalAkhir) {
+            $query->where('created_at', '<=', Carbon::parse($tanggalAkhir)->endOfDay());
+        }
+
+        $orders = $query->latest()->get();
 
         $totalTransaksi = $orders->count();
         $totalPendapatan = (int) $orders->sum('total_harga');
         $totalBotol = (int) $orders->sum(fn (Order $order) => $order->items->sum('qty'));
+
+        // Bangun grafik penjualan yang 100% sesuai dengan data laporan aktif
+        if ($tanggalAwal && $tanggalAkhir) {
+            $chartStart = Carbon::parse($tanggalAwal)->startOfDay();
+            $chartEnd = Carbon::parse($tanggalAkhir)->endOfDay();
+            $spanDays = $chartStart->diffInDays($chartEnd);
+            $chartMode = $spanDays <= 31 ? 'daily' : 'monthly';
+            $chartSubtitle = 'Performa transaksi (' . $chartStart->format('d M Y') . ' – ' . $chartEnd->format('d M Y') . ')';
+        } else {
+            $earliest = $orders->min('created_at');
+            $latest = $orders->max('created_at');
+            $defaultMonthStart = now()->subMonths(5)->startOfMonth();
+            $chartStart = $tanggalAwal
+                ? Carbon::parse($tanggalAwal)->startOfMonth()
+                : ($earliest ? Carbon::parse($earliest)->startOfMonth() : $defaultMonthStart->copy());
+            if (!$tanggalAwal && $chartStart->greaterThan($defaultMonthStart)) {
+                $chartStart = $defaultMonthStart->copy();
+            }
+            $chartEnd = $tanggalAkhir
+                ? Carbon::parse($tanggalAkhir)->endOfMonth()
+                : ($latest && Carbon::parse($latest)->greaterThan(now()) ? Carbon::parse($latest)->endOfMonth() : now()->endOfMonth());
+            $chartMode = 'monthly';
+            $chartSubtitle = $tanggalAwal
+                ? 'Performa transaksi mulai ' . Carbon::parse($tanggalAwal)->format('d M Y')
+                : ($tanggalAkhir
+                    ? 'Performa transaksi sampai ' . Carbon::parse($tanggalAkhir)->format('d M Y')
+                    : 'Performa transaksi selesai (Semua Periode)');
+        }
+
+        $grafikLaporan = $this->buildSalesChartSeries(
+            $orders,
+            $chartMode,
+            $chartStart,
+            $chartEnd,
+            $chartSubtitle,
+            $chartMode === 'daily' ? 'Rata-rata penjualan harian:' : 'Rata-rata penjualan bulanan:'
+        );
 
         return view('pages.admin.laporan', compact(
             'orders',
@@ -290,7 +474,8 @@ class OrderController extends Controller
             'tanggalAkhir',
             'totalTransaksi',
             'totalPendapatan',
-            'totalBotol'
+            'totalBotol',
+            'grafikLaporan'
         ));
     }
 }
