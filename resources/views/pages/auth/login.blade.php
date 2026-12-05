@@ -12,6 +12,9 @@
 
       <!-- Title -->
       <div class="text-center mb-6">
+        <img src="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2"
+             alt="Logo Tuan Parfum"
+             class="w-20 h-20 rounded-sm object-cover border border-[#C9A227]/60 bg-[#0D121D] mx-auto mb-4 shadow-md">
         <span class="text-[10px] uppercase tracking-[0.25em] text-[#C9A227] font-semibold block mb-1">
           Akses Akun
         </span>

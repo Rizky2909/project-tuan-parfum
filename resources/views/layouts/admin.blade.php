@@ -7,6 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <script>document.documentElement.classList.replace('no-js', 'js-ready');</script>
   <title>@yield('title', 'Admin Panel') – Tuan Parfum</title>
+  <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +28,9 @@
   <aside class="hidden lg:flex lg:flex-col w-64 bg-[#101623] border-r border-white/10 shrink-0 sticky top-0 h-screen overflow-y-auto print:hidden">
     <!-- Brand Header -->
     <div class="p-6 border-b border-white/10 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-sm border border-[#C9A227] flex items-center justify-center text-[#C9A227] font-serif font-bold text-base">
-        TP
-      </div>
+      <img src="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2"
+           alt="Logo Tuan Parfum"
+           class="w-10 h-10 rounded-sm object-cover border border-[#C9A227]/70 bg-[#0D121D] shrink-0">
       <div>
         <span class="font-serif font-bold text-base tracking-widest text-white uppercase block leading-tight">
           TUAN PARFUM
@@ -62,6 +63,11 @@
         <button id="admin-menu-btn" type="button" class="lg:hidden p-2 text-[#A0AAB9] hover:text-white" aria-label="Toggle navigation">
           <i class="bi bi-list text-2xl"></i>
         </button>
+        <a href="{{ route('admin.dashboard') }}" class="lg:hidden flex items-center gap-2">
+          <img src="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2"
+               alt="Logo Tuan Parfum"
+               class="w-8 h-8 rounded-sm object-cover border border-[#C9A227]/70 bg-[#0D121D] shrink-0">
+        </a>
         <span class="text-xs uppercase font-semibold tracking-wider text-[#A0AAB9]">
           Sistem Administrasi &amp; Inventaris
         </span>
