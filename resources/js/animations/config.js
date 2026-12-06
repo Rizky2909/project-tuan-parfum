@@ -4,7 +4,7 @@
  * untuk mengaktifkan / menonaktifkan efek tertentu dengan mudah.
  */
 const DEFAULT_CONFIG = {
-    loader: true,           // Intro layar obsidian + monogram TP (1x per sesi)
+    loader: false,          // Intro layar obsidian + monogram TP dinonaktifkan
     smoothScroll: true,     // Lenis smooth scroll di desktop
     scrollProgress: true,   // Garis progres emas 2px di bawah header
     dynamicHeader: true,    // Header menyusut & muncul kembali saat scroll naik

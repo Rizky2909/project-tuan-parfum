@@ -7,11 +7,6 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <script>
     document.documentElement.classList.replace('no-js', 'js-ready');
-    try {
-      if (sessionStorage.getItem('tp_intro_seen') === '1' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.documentElement.classList.add('tp-loader-skip');
-      }
-    } catch (e) {}
   </script>
   <title>@yield('title', 'Tuan Parfum') – Haute Parfumerie</title>
   <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-tuan-parfum.jpg') }}?v=2">
@@ -30,27 +25,6 @@
 </head>
 
 <body data-tp-experience="luxury" class="bg-[#0A0E17] text-[#E6E9EF] font-sans antialiased min-h-screen flex flex-col selection:bg-[#C9A227] selection:text-[#0A0E17]">
-
-  <!-- Intro Page Loader (Sekali per sesi, <= 1.5s, dapat dilewati dengan klik) -->
-  <div id="tp-page-loader" class="tp-page-loader cursor-pointer" role="status" aria-label="Memuat Tuan Parfum">
-    <div class="flex flex-col items-center gap-4 px-6 text-center select-none">
-      <div class="relative w-20 h-20 flex items-center justify-center">
-        <svg class="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 80 80" fill="none" aria-hidden="true">
-          <rect class="tp-loader-frame" x="2" y="2" width="76" height="76" rx="2" stroke="#C9A227" stroke-width="1.25"/>
-        </svg>
-        <span class="tp-loader-monogram font-serif text-2xl font-bold tracking-[0.22em] text-[#C9A227]">
-          TP
-        </span>
-      </div>
-      <div class="flex items-center gap-3 w-44">
-        <span class="tp-loader-line-left flex-1 h-px bg-[#C9A227]/60"></span>
-        <span class="tp-loader-subtitle text-[9px] uppercase tracking-[0.38em] text-[#E8ECF2] font-sans font-medium whitespace-nowrap">
-          TUAN PARFUM
-        </span>
-        <span class="tp-loader-line-right flex-1 h-px bg-[#C9A227]/60"></span>
-      </div>
-    </div>
-  </div>
 
   <!-- Header / Navigation (Solid matte luxury) -->
   <header id="tp-main-header" class="tp-customer-header sticky top-0 z-50 bg-[#0D121D]/98 border-b border-[#C9A227]/30 shadow-md">
