@@ -30,25 +30,33 @@
     <form action="{{ route('katalog') }}" method="GET" class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
 
       <!-- Search Input -->
-      <div class="relative flex-1">
+      <div class="tp-search-wrap relative flex-1 overflow-hidden rounded-sm">
         <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-[#9AA3B2] text-sm pointer-events-none"></i>
         <input type="text"
                name="q"
                value="{{ request('q') }}"
                placeholder="Cari aroma, varian, atau nama parfum..."
-               class="w-full bg-[#161E2E] border border-white/10 rounded-sm pl-11 pr-4 py-2.5 text-xs text-white placeholder-[#9AA3B2]/60 focus:outline-none focus:border-[#C9A227] transition-colors">
+               class="w-full bg-[#161E2E] border border-white/10 rounded-sm pl-11 pr-4 py-2.5 text-xs text-white placeholder-[#9AA3B2]/60 focus:outline-none focus:border-[#C9A227]/60 transition-colors">
+        <span class="tp-search-underline" aria-hidden="true"></span>
       </div>
 
-      <!-- Kategori Filter -->
-      <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+      <!-- Kategori Filter (Sliding Pill) -->
+      <div data-tp-cat-track class="relative inline-flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none p-1 rounded-sm bg-[#161E2E]/70 border border-white/5">
         @php
           $selectedCat = request('kategori', 'Semua');
           $categories = ['Semua', 'Pria', 'Wanita', 'Unisex', 'Koleksi Eksklusif'];
         @endphp
 
+        <span data-tp-cat-pill
+              aria-hidden="true"
+              class="pointer-events-none absolute top-1 bottom-1 left-0 rounded-sm bg-[#C9A227] shadow-sm opacity-0"></span>
+
         @foreach($categories as $cat)
+          @php $isActiveCat = $selectedCat === $cat; @endphp
           <a href="{{ route('katalog', array_merge(request()->query(), ['kategori' => $cat])) }}"
-             class="px-3 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider transition-all duration-200 active:scale-95 whitespace-nowrap {{ $selectedCat === $cat ? 'bg-[#C9A227] text-[#0A0E17] shadow-sm' : 'bg-[#161E2E] text-[#A0AAB9] hover:text-white hover:border-[#C9A227]/30 border border-white/5' }}">
+             data-tp-cat-chip
+             data-tp-cat-active="{{ $isActiveCat ? '1' : '0' }}"
+             class="relative z-10 px-3 py-1.5 rounded-sm text-xs font-semibold uppercase tracking-wider transition-colors duration-200 active:scale-95 whitespace-nowrap {{ $isActiveCat ? 'text-[#0A0E17] bg-[#C9A227]' : 'text-[#A0AAB9] hover:text-white' }}">
             {{ $cat }}
           </a>
         @endforeach
@@ -91,7 +99,7 @@
   @else
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 stagger-parent">
       @foreach($parfums as $item)
-        <div class="stagger-item group card-luxury card-interactive rounded-sm overflow-hidden border border-white/10 hover:border-[#C9A227] flex flex-col justify-between bg-[#101623]">
+        <div data-tp-product-card class="stagger-item group card-luxury card-interactive tp-product-card rounded-sm overflow-hidden border border-white/10 hover:border-[#C9A227] flex flex-col justify-between bg-[#101623]">
 
           <!-- 3:4 Media Container -->
           <a href="{{ route('katalog.detail', $item->id) }}" class="relative aspect-[3/4] w-full overflow-hidden bg-[#151B28] block">
@@ -110,7 +118,7 @@
                 </div>
 
                 <div class="my-auto flex flex-col items-center">
-                  <svg class="w-9 h-14 stroke-[#C9A227] fill-none stroke-[1.2] mb-2.5 opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
+                  <svg data-tp-bottle-svg class="w-9 h-14 stroke-[#C9A227] fill-none stroke-[1.2] mb-2.5 opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
                     <rect x="7" y="2" width="10" height="6" rx="0.5" stroke="currentColor"/>
                     <rect x="9" y="8" width="6" height="2" stroke="currentColor"/>
                     <rect x="3" y="10" width="18" height="25" rx="1" stroke="currentColor"/>
@@ -203,13 +211,14 @@
                   <form action="{{ route('keranjang.store') }}" method="POST" class="m-0">
                     @csrf
                     <input type="hidden" name="parfum_id" value="{{ $item->id }}">
-                    <button type="submit" class="btn-gold px-4 py-2 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-1.5 shadow-sm">
+                    <button type="submit" data-tp-order-btn class="btn-gold tp-btn-pesan px-4 py-2 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-1.5 shadow-sm">
                       <i class="bi bi-cart-plus"></i> Pesan
                     </button>
                   </form>
                 @else
                   <a href="{{ route('login', ['pesan' => 1]) }}"
-                     class="btn-gold px-4 py-2 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-1.5 shadow-sm">
+                     data-tp-order-btn
+                     class="btn-gold tp-btn-pesan px-4 py-2 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-1.5 shadow-sm">
                     Pesan
                   </a>
                 @endauth

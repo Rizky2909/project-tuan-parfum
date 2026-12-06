@@ -6,32 +6,38 @@
 <div class="space-y-16 animate-subtle-in">
 
   <!-- Hero Section -->
-  <section class="reveal-on-scroll relative overflow-hidden border border-white/10 bg-[#0F1420] rounded-sm group">
-    <!-- Image Background -->
+  <section data-tp-hero class="reveal-on-scroll relative overflow-hidden border border-white/10 bg-[#0F1420] rounded-sm group">
+    <!-- Image Background + Ambient Gold Glow + Aroma Particles -->
     <div class="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden">
       <img src="{{ asset('images/banner-tuan.jpeg') }}"
            alt="Tuan Parfum Banner"
-           class="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]">
+           data-tp-hero-banner
+           class="w-full h-full object-cover object-center will-change-transform">
       <!-- Dark clean overlay -->
-      <div class="absolute inset-0 bg-[#0A0E17]/85"></div>
+      <div class="absolute inset-0 bg-[#0A0E17]/82"></div>
+      <!-- Ambient Gold Glow -->
+      <div class="tp-hero-ambient-glow absolute -inset-12"></div>
+      <!-- Subtle Aroma Vapor Particles -->
+      <canvas data-tp-aroma-canvas class="absolute inset-0 w-full h-full"></canvas>
     </div>
 
     <!-- Content -->
-    <div class="relative z-10 px-6 py-16 sm:px-12 sm:py-24 max-w-2xl">
-      <span class="text-xs font-semibold tracking-wider text-[#C9A227] uppercase block mb-3 font-sans">
+    <div class="relative z-10 px-6 py-16 sm:px-12 sm:py-24 pb-20 sm:pb-28 max-w-2xl">
+      <span data-tp-hero-stagger class="text-xs font-semibold tracking-wider text-[#C9A227] uppercase block mb-3 font-sans">
         Toko Parfum Sungai Bangek, Padang
       </span>
 
-      <h1 class="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight mb-4">
+      <h1 data-tp-hero-headline class="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight mb-4">
         Pesan Parfum Favorit Anda Secara Online
       </h1>
 
-      <p class="text-sm sm:text-base text-[#9AA3B2] leading-relaxed mb-8 font-light">
+      <p data-tp-hero-stagger class="text-sm sm:text-base text-[#9AA3B2] leading-relaxed mb-8 font-light">
         Tersedia pilihan aroma untuk pria, wanita, dan unisex. Pesan langsung dari rumah tanpa harus datang ke toko, pesanan diantar oleh kurir ke alamat Anda.
       </p>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div data-tp-hero-stagger class="flex flex-wrap items-center gap-3">
         <a href="{{ route('katalog') }}"
+           data-tp-magnetic
            class="btn-gold px-6 py-3 rounded-sm text-xs font-semibold tracking-wider uppercase transition-colors">
           Lihat Katalog
         </a>
@@ -41,10 +47,21 @@
         </a>
       </div>
     </div>
+
+    <!-- Indikator Scroll Halus di Bawah Hero -->
+    <a href="#beranda-katalog"
+       data-tp-scroll-indicator
+       data-tp-hero-stagger
+       class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 text-[9px] uppercase tracking-[0.28em] text-[#A0AAB9] hover:text-[#C9A227] transition-colors">
+      <span>Scroll</span>
+      <span class="relative w-px h-6 bg-white/15 overflow-hidden block">
+        <span class="tp-scroll-cue-line absolute inset-x-0 top-0 h-3 bg-[#C9A227] block"></span>
+      </span>
+    </a>
   </section>
 
   <!-- Katalog Parfum Section (Professional 3:4 Cards) -->
-  <section class="reveal-on-scroll space-y-6">
+  <section id="beranda-katalog" class="reveal-on-scroll space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/10 pb-4">
       <div>
         <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white tracking-wide">
@@ -63,7 +80,7 @@
     <!-- Product Grid: Professional 3:4 Vertical Cards with Staggered Items -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 stagger-parent">
       @forelse($parfums ?? [] as $item)
-        <div class="stagger-item group card-luxury card-interactive rounded-sm overflow-hidden border border-white/10 hover:border-[#C9A227] flex flex-col justify-between bg-[#101623]">
+        <div data-tp-product-card class="stagger-item group card-luxury card-interactive tp-product-card rounded-sm overflow-hidden border border-white/10 hover:border-[#C9A227] flex flex-col justify-between bg-[#101623]">
 
           <!-- 3:4 Product Visual Container -->
           <a href="{{ route('katalog.detail', $item->id) }}" class="relative aspect-[3/4] w-full overflow-hidden bg-[#151B28] block">
@@ -82,7 +99,7 @@
 
                 <!-- Bottle Graphic & Monogram -->
                 <div class="my-auto flex flex-col items-center">
-                  <svg class="w-9 h-14 stroke-[#C9A227] fill-none stroke-[1.2] mb-2.5 opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
+                  <svg data-tp-bottle-svg class="w-9 h-14 stroke-[#C9A227] fill-none stroke-[1.2] mb-2.5 opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
                     <rect x="7" y="2" width="10" height="6" rx="0.5" stroke="currentColor"/>
                     <rect x="9" y="8" width="6" height="2" stroke="currentColor"/>
                     <rect x="3" y="10" width="18" height="25" rx="1" stroke="currentColor"/>
@@ -138,13 +155,14 @@
                 <form action="{{ route('keranjang.store') }}" method="POST" class="m-0">
                   @csrf
                   <input type="hidden" name="parfum_id" value="{{ $item->id }}">
-                  <button type="submit" class="btn-gold px-3.5 py-1.5 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-1">
+                  <button type="submit" data-tp-order-btn class="btn-gold tp-btn-pesan px-3.5 py-1.5 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-1">
                     <i class="bi bi-cart-plus"></i> Pesan
                   </button>
                 </form>
               @else
                 <a href="{{ route('login', ['pesan' => 1]) }}"
-                   class="btn-gold px-3.5 py-1.5 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all">
+                   data-tp-order-btn
+                   class="btn-gold tp-btn-pesan px-3.5 py-1.5 rounded-sm text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-1">
                   Pesan
                 </a>
               @endauth
