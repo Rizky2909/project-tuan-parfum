@@ -278,6 +278,408 @@ body {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+
+    .tp-scroll-progress,
+    .tp-grain-overlay {
+        display: none !important;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+/* =========================================================
+   Luxury Motion System — Fase 1 (Fondasi Pelanggan)
+   ========================================================= */
+[data-tp-gsap="1"] .reveal-on-scroll:not(.is-visible),
+[data-tp-gsap="1"] .stagger-parent:not(.is-visible) .stagger-item {
+    transition: none;
+}
+
+.tp-customer-header {
+    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+}
+
+.tp-customer-header.is-scrolled {
+    background-color: rgba(10, 14, 23, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom-color: rgba(201, 162, 39, 0.42);
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+}
+
+.tp-customer-header .tp-header-inner {
+    transition: height 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tp-customer-header.is-scrolled .tp-header-inner {
+    height: 4rem;
+}
+
+.tp-customer-header.is-hidden {
+    transform: translateY(-100%);
+}
+
+.tp-scroll-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(201, 162, 39, 0.65), #DFB942, #C9A227);
+    transform: scaleX(0);
+    transform-origin: left center;
+    pointer-events: none;
+    z-index: 60;
+}
+
+/* Garis emas memanjang di bawah judul seksi h2 */
+.tp-heading-underline {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 0.35rem;
+}
+
+.tp-heading-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 3.25rem;
+    height: 1px;
+    background: linear-gradient(90deg, var(--brand-gold), rgba(201, 162, 39, 0.15));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tp-heading-underline.is-drawn::after {
+    transform: scaleX(1);
+}
+
+/* Kompatibilitas mode terang dari theme-colorwheel */
+html[data-tp-bg-tone="light"] .tp-heading-underline::after {
+    background: linear-gradient(90deg, #8A6508, rgba(138, 101, 8, 0.2));
+}
+
+/* =========================================================
+   Fase 2: Page Loader & Hero Beranda (Ambient + Scroll Cue)
+   ========================================================= */
+.no-js #tp-page-loader,
+html.tp-loader-skip #tp-page-loader {
+    display: none !important;
+}
+
+.tp-page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background-color: #0A0E17;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    clip-path: inset(0 0 0 0);
+}
+
+@keyframes tpAmbientGlow {
+    0%, 100% {
+        opacity: 0.14;
+        transform: translate3d(-4%, -2%, 0) scale(1);
+    }
+    50% {
+        opacity: 0.24;
+        transform: translate3d(4%, 3%, 0) scale(1.06);
+    }
+}
+
+.tp-hero-ambient-glow {
+    background: radial-gradient(circle at 28% 36%, rgba(201, 162, 39, 0.26), rgba(201, 162, 39, 0.05) 45%, transparent 72%);
+    animation: tpAmbientGlow 14s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+@keyframes tpScrollCueDrop {
+    0% {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+    35% {
+        opacity: 1;
+    }
+    80% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(110%);
+        opacity: 0;
+    }
+}
+
+.tp-scroll-cue-line {
+    animation: tpScrollCueDrop 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* =========================================================
+   Fase 3: Kartu Produk, Tombol Shine, SVG Float, Katalog
+   ========================================================= */
+/* Shine sweep diagonal pada tombol .btn-gold */
+.btn-gold {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-gold::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.38) 50%, transparent 78%);
+    transform: translateX(-130%);
+    transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+}
+
+.btn-gold:hover::before {
+    transform: translateX(130%);
+}
+
+/* Micro-interaction ikon keranjang & feedback centang */
+.tp-btn-pesan i {
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tp-btn-pesan:hover i {
+    transform: translateX(2px) scale(1.08);
+}
+
+.tp-btn-pesan.is-confirmed {
+    background-color: #DFB942;
+    border-color: #DFB942;
+    box-shadow: 0 0 18px rgba(201, 162, 39, 0.4);
+}
+
+/* Kartu produk: Tilt 3D halus + lift 4px + sheen emas diagonal sekali lewat */
+.tp-product-card {
+    --tp-rx: 0deg;
+    --tp-ry: 0deg;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .tp-product-card:hover {
+        transform: perspective(900px) rotateX(var(--tp-rx)) rotateY(var(--tp-ry)) translateY(-4px);
+        border-color: rgba(201, 162, 39, 0.6);
+        box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.7), 0 0 24px -6px rgba(201, 162, 39, 0.18);
+    }
+}
+
+.tp-product-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, transparent 32%, rgba(223, 185, 66, 0.16) 50%, transparent 68%);
+    transform: translateX(-140%);
+    pointer-events: none;
+    z-index: 15;
+}
+
+.tp-product-card:hover::after {
+    animation: tpCardSheen 0.85s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+}
+
+@keyframes tpCardSheen {
+    from {
+        transform: translateX(-140%);
+    }
+    to {
+        transform: translateX(140%);
+    }
+}
+
+/* Float pelan 6 detik untuk SVG botol setelah tergambar */
+@keyframes tpBottleFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+.tp-bottle-float {
+    animation: tpBottleFloat 6s ease-in-out infinite;
+}
+
+/* Katalog: garis bawah emas melebar saat input search fokus */
+.tp-search-wrap {
+    position: relative;
+}
+
+.tp-search-underline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(201, 162, 39, 0.3), #DFB942, rgba(201, 162, 39, 0.3));
+    transform: scaleX(0);
+    transform-origin: center center;
+    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+}
+
+.tp-search-wrap:focus-within .tp-search-underline {
+    transform: scaleX(1);
+}
+
+.js-ready [data-tp-cat-chip][data-tp-cat-active="1"] {
+    background-color: transparent;
+}
+
+/* =========================================================
+   Fase 4: View Transitions, Nav Underline, Detail Zoom
+   ========================================================= */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root) {
+    animation: tpPageOut 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+::view-transition-new(root) {
+    animation: tpPageIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tpPageOut {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes tpPageIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Header tidak ikut berkedip saat transisi antar halaman */
+.tp-customer-header {
+    view-transition-name: tp-main-header;
+}
+
+::view-transition-old(tp-main-header),
+::view-transition-new(tp-main-header) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+/* Link navigasi header dengan underline emas bergeser halus */
+.tp-nav-link {
+    position: relative;
+    padding-bottom: 0.25rem;
+}
+
+.tp-nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background-color: var(--brand-gold);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tp-nav-link:hover::after,
+.tp-nav-link.is-active::after {
+    transform: scaleX(1);
+}
+
+/* Detail produk zoom halus mengikuti kursor */
+[data-tp-detail-zoom] {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+}
+
+/* =========================================================
+   Fase 5: Polishing (Logo, Footer Underline, Grain)
+   ========================================================= */
+html.tp-no-view-transitions::view-transition-group(*),
+html.tp-no-view-transitions::view-transition-old(*),
+html.tp-no-view-transitions::view-transition-new(*) {
+    animation: none !important;
+}
+
+/* Hover halus logo di header */
+.tp-header-logo img {
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tp-header-logo:hover img {
+    transform: scale(1.06) rotate(-2deg);
+    border-color: #DFB942;
+}
+
+/* Underline emas tergambar dari kiri ke kanan pada link footer */
+.tp-footer-link {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 2px;
+}
+
+.tp-footer-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background-color: var(--brand-gold);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tp-footer-link:hover::after {
+    transform: scaleX(1);
+}
+
+html[data-tp-bg-tone="light"] footer.tp-footer .tp-footer-link::after {
+    background-color: #8A6508;
+}
+
+/* Efek grain/noise film super tipis (opacity 3.5%) tanpa menghalangi klik */
+.tp-grain-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 45;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
 }
 
 /* Compatibility classes for views */

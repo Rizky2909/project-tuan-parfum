@@ -25,16 +25,16 @@
     </div>
   @else
     <!-- Layout 2 Kolom (Sesuai Dokumentasi 7.1) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+    <div data-tp-detail-root class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
 
       <!-- Kolom Kiri: Visual Showcase 3:4 Sticky -->
       <div class="reveal-on-scroll lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-        <div class="card-luxury card-interactive aspect-[3/4] w-full rounded-sm overflow-hidden bg-[#131824] relative border border-white/10 flex items-center justify-center group">
+        <div data-tp-detail-media class="card-luxury card-interactive aspect-[3/4] w-full rounded-sm overflow-hidden bg-[#131824] relative border border-white/10 flex items-center justify-center group">
           @if(!empty($parfum->foto))
-            <img src="{{ asset($parfum->foto) }}" alt="{{ $parfum->nama }}" class="w-full h-full object-cover img-zoom-smooth">
+            <img src="{{ asset($parfum->foto) }}" alt="{{ $parfum->nama }}" data-tp-detail-zoom class="w-full h-full object-cover">
           @else
             <!-- Minimalist Perfume Bottle Silhouette Placeholder -->
-            <div class="w-full h-full p-8 flex flex-col justify-between items-center text-center">
+            <div data-tp-detail-zoom class="w-full h-full p-8 flex flex-col justify-between items-center text-center">
               <div class="w-full flex justify-between items-center text-xs text-[#A0AAB9] uppercase tracking-wider">
                 <span class="px-2.5 py-1 bg-[#0A0E17] border border-white/10 text-white font-medium">
                   {{ $parfum->kategori }}
@@ -43,7 +43,7 @@
               </div>
 
               <div class="my-auto flex flex-col items-center">
-                <svg class="w-16 h-24 stroke-[#C9A227] fill-none stroke-[1.2] mb-3 opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
+                <svg data-tp-bottle-svg class="w-16 h-24 stroke-[#C9A227] fill-none stroke-[1.2] mb-3 opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
                   <rect x="7" y="2" width="10" height="6" rx="0.5" stroke="currentColor"/>
                   <rect x="9" y="8" width="6" height="2" stroke="currentColor"/>
                   <rect x="3" y="10" width="18" height="25" rx="1" stroke="currentColor"/>
@@ -79,10 +79,10 @@
       </div>
 
       <!-- Kolom Kanan: Rincian Produk, Profil Aroma & Pemesanan -->
-      <div class="reveal-on-scroll lg:col-span-7 space-y-6">
+      <div class="lg:col-span-7 space-y-6">
 
         <!-- Title & Category -->
-        <div>
+        <div data-tp-detail-stagger>
           <span class="text-xs font-semibold uppercase tracking-[0.16em] text-[#C9A227] block mb-1">
             {{ $parfum->kategori }} • {{ $parfum->volume }} ml
           </span>
@@ -92,10 +92,10 @@
         </div>
 
         <!-- Price & Stock Status Bar -->
-        <div class="flex flex-wrap items-center gap-4 py-4 border-y border-white/10">
+        <div data-tp-detail-stagger class="flex flex-wrap items-center gap-4 py-4 border-y border-white/10">
           <div>
             <span class="text-[10px] uppercase tracking-wider text-[#6E7889] block">Harga Satuan</span>
-            <span class="font-semibold text-2xl sm:text-3xl text-[#C9A227] tabular-nums">
+            <span data-tp-price-countup data-price="{{ (int) $parfum->harga }}" class="font-semibold text-2xl sm:text-3xl text-[#C9A227] tabular-nums">
               {{ $parfum->harga_rupiah ?? ('Rp ' . number_format($parfum->harga, 0, ',', '.')) }}
             </span>
           </div>
@@ -118,34 +118,49 @@
         </div>
 
         <!-- Deskripsi Produk -->
-        <div class="space-y-2">
+        <div data-tp-detail-stagger class="space-y-2">
           <h3 class="text-xs uppercase font-semibold tracking-wider text-white">Deskripsi Aroma</h3>
           <p class="text-sm leading-relaxed text-[#A0AAB9] font-light">
             {{ $parfum->deskripsi ?? 'Wewangian extrait berkualitas tinggi racikan Tuan Parfum dengan ketahanan aroma yang optimal untuk menemani rutinitas harian maupun momen istimewa.' }}
           </p>
         </div>
 
-        <!-- Piramida Karakter Aroma (Scent Notes - Staggered) -->
-        <div class="card-luxury p-5 rounded-sm grid grid-cols-3 gap-4 text-center border border-white/10 bg-[#101623] stagger-parent is-visible">
-          <div class="stagger-item space-y-1 p-2 rounded-sm hover:bg-[#161E2E] transition-colors group">
-            <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-wider transition-colors">Top Notes</span>
-            <p class="text-xs text-white font-medium">Citrus / Herbal</p>
-            <p class="text-[10px] text-[#6E7889]">Kesan awal segar</p>
+        <!-- Piramida Karakter Aroma (3 Lapisan Berurutan dari Atas ke Bawah) -->
+        <div data-tp-notes-pyramid data-tp-custom-stagger class="card-luxury rounded-sm divide-y divide-white/10 border border-white/10 bg-[#101623] overflow-hidden">
+          <div data-tp-note-layer class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#161E2E] transition-colors group">
+            <div class="flex items-center gap-3">
+              <span class="w-1.5 h-6 bg-[#DFB942] rounded-sm shrink-0"></span>
+              <div>
+                <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-[0.18em] transition-colors">Top Notes</span>
+                <p class="text-xs text-white font-medium">Citrus / Herbal</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-[#6E7889] text-right">Kesan awal segar</p>
           </div>
-          <div class="stagger-item space-y-1 border-x border-white/10 p-2 rounded-sm hover:bg-[#161E2E] transition-colors group">
-            <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-wider transition-colors">Heart Notes</span>
-            <p class="text-xs text-white font-medium">Floral / Spices</p>
-            <p class="text-[10px] text-[#6E7889]">Karakter inti wangi</p>
+          <div data-tp-note-layer class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#161E2E] transition-colors group">
+            <div class="flex items-center gap-3">
+              <span class="w-1.5 h-6 bg-[#C9A227]/80 rounded-sm shrink-0"></span>
+              <div>
+                <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-[0.18em] transition-colors">Heart Notes</span>
+                <p class="text-xs text-white font-medium">Floral / Spices</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-[#6E7889] text-right">Karakter inti wangi</p>
           </div>
-          <div class="stagger-item space-y-1 p-2 rounded-sm hover:bg-[#161E2E] transition-colors group">
-            <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-wider transition-colors">Base Notes</span>
-            <p class="text-xs text-white font-medium">Amber / Woody</p>
-            <p class="text-[10px] text-[#6E7889]">Aroma jejak tahan lama</p>
+          <div data-tp-note-layer class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#161E2E] transition-colors group">
+            <div class="flex items-center gap-3">
+              <span class="w-1.5 h-6 bg-[#C9A227]/50 rounded-sm shrink-0"></span>
+              <div>
+                <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-[0.18em] transition-colors">Base Notes</span>
+                <p class="text-xs text-white font-medium">Amber / Woody</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-[#6E7889] text-right">Aroma jejak tahan lama</p>
           </div>
         </div>
 
         <!-- Spesifikasi Detail -->
-        <div class="card-luxury p-4 rounded-sm border border-white/5 bg-[#161E2E] space-y-2 text-xs">
+        <div data-tp-detail-stagger class="card-luxury p-4 rounded-sm border border-white/5 bg-[#161E2E] space-y-2 text-xs">
           <div class="flex justify-between text-[#A0AAB9]">
             <span>Konsentrasi:</span>
             <span class="text-white font-medium">Extrait de Parfum</span>

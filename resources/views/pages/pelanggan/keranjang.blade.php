@@ -60,7 +60,7 @@
     </div>
   @else
     <!-- Layout 2 Kolom -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div data-tp-cart-root class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
       <!-- Kolom Kiri: Daftar Item (8 Kolom) -->
       <div class="lg:col-span-8 space-y-4 reveal-on-scroll">
@@ -91,7 +91,7 @@
               </thead>
               <tbody class="divide-y divide-white/5">
                 @foreach($cartItems as $item)
-                  <tr class="hover:bg-white/[0.02] transition-colors">
+                  <tr data-tp-cart-row class="hover:bg-white/[0.02] transition-colors">
                     <td class="py-4 px-5">
                       <div class="flex items-center gap-4">
                         <!-- Thumbnail 3:4 -->
@@ -130,7 +130,7 @@
                       <div class="inline-flex items-center border border-white/10 rounded-sm bg-[#161E2E]">
                         <!-- Tombol Kurangi (-) -->
                         @if($item->qty > 1)
-                          <form action="{{ route('keranjang.update', $item->id) }}" method="POST" class="m-0">
+                          <form data-tp-qty-form action="{{ route('keranjang.update', $item->id) }}" method="POST" class="m-0">
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="qty" value="{{ $item->qty - 1 }}">
@@ -148,7 +148,7 @@
 
                         <!-- Tombol Tambah (+) -->
                         @if($item->qty < $item->parfum->stok)
-                          <form action="{{ route('keranjang.update', $item->id) }}" method="POST" class="m-0">
+                          <form data-tp-qty-form action="{{ route('keranjang.update', $item->id) }}" method="POST" class="m-0">
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="qty" value="{{ $item->qty + 1 }}">
@@ -167,7 +167,7 @@
                     </td>
 
                     <td class="py-4 px-4 text-right">
-                      <form action="{{ route('keranjang.destroy', $item->id) }}" method="POST" class="inline m-0" onsubmit="return confirm('Hapus {{ $item->parfum->nama }} dari keranjang?')">
+                      <form data-tp-delete-form data-tp-confirm="Hapus {{ $item->parfum->nama }} dari keranjang?" action="{{ route('keranjang.destroy', $item->id) }}" method="POST" class="inline m-0">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="text-[#F87171] hover:text-red-300 p-2 transition-colors" title="Hapus produk">
@@ -213,7 +213,7 @@
             </div>
             <div class="border-t border-white/10 pt-4 flex justify-between items-baseline">
               <span class="text-xs font-semibold uppercase tracking-wider text-white">Subtotal Akhir:</span>
-              <span class="font-semibold text-2xl text-[#C9A227] tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+              <span data-tp-cart-total class="font-semibold text-2xl text-[#C9A227] tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
             </div>
           </div>
 
@@ -238,7 +238,7 @@
       <div class="flex items-center justify-between gap-4">
         <div>
           <span class="text-[10px] uppercase tracking-wider text-[#9AA3B2] block">Total Belanja:</span>
-          <span class="font-semibold text-lg text-[#C9A227] tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+          <span data-tp-cart-total class="font-semibold text-lg text-[#C9A227] tabular-nums">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
         </div>
         <a href="{{ route('checkout') }}" class="btn-gold px-6 py-3 rounded-sm text-xs font-semibold uppercase tracking-wider flex items-center gap-2">
           Checkout <i class="bi bi-arrow-right"></i>
