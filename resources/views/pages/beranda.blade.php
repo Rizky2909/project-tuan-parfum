@@ -5,24 +5,44 @@
 @section('content')
 <div class="space-y-16 animate-subtle-in">
 
+  @php
+    $heroBanners = [
+      ['src' => 'images/banners/banner-1-tuan-parfum.jpg', 'alt' => 'Tuan Parfum Signature Collection'],
+      ['src' => 'images/banners/banner-2-saffron-dor.jpg', 'alt' => "L'Atré Saffron D'Or Parfum"],
+      ['src' => 'images/banners/banner-3-royal-vanilla.jpg', 'alt' => 'Royal Vanilla Edition Parfum'],
+      ['src' => 'images/banners/banner-4-aurelia-oud.jpg', 'alt' => 'Aurélia Oud Haute Parfumerie'],
+    ];
+  @endphp
+
   <!-- Hero Section -->
-  <section data-tp-hero class="reveal-on-scroll relative overflow-hidden border border-white/10 bg-[#0F1420] rounded-sm group">
-    <!-- Image Background + Ambient Gold Glow + Aroma Particles -->
+  <section data-tp-hero tabindex="0" class="reveal-on-scroll relative overflow-hidden border border-white/10 bg-[#0F1420] rounded-sm group">
+    <!-- 4-Slide Image Background + Ambient Gold Glow + Aroma Particles -->
     <div class="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden">
-      <img src="{{ asset('images/banner-tuan.jpeg') }}"
-           alt="Tuan Parfum Banner"
-           data-tp-hero-banner
-           class="w-full h-full object-cover object-center will-change-transform">
-      <!-- Dark clean overlay -->
-      <div class="absolute inset-0 bg-[#0A0E17]/82"></div>
+      <div data-tp-hero-stage class="absolute -inset-2">
+        @foreach($heroBanners as $idx => $banner)
+          <div data-tp-hero-slide="{{ $idx }}"
+               class="absolute inset-0 transition-opacity duration-700 {{ $idx === 0 ? 'opacity-100 z-[2]' : 'opacity-0 z-0' }}">
+            <img src="{{ asset($banner['src']) }}"
+                 alt="{{ $banner['alt'] }}"
+                 data-tp-hero-slide-img
+                 class="w-full h-full object-cover object-right sm:object-center will-change-transform">
+          </div>
+        @endforeach
+      </div>
+      <!-- Dark clean gradient overlay agar teks kiri terbaca jelas & botol kanan tetap menonjol -->
+      <div class="absolute inset-0 bg-gradient-to-r from-[#0A0E17]/92 via-[#0A0E17]/60 to-[#0A0E17]/15"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#0A0E17]/80 via-transparent to-[#0A0E17]/25"></div>
       <!-- Ambient Gold Glow -->
       <div class="tp-hero-ambient-glow absolute -inset-12"></div>
+      <!-- Mouse Spotlight & Diagonal Shimmer -->
+      <div data-tp-hero-spotlight class="tp-hero-spotlight absolute inset-0 opacity-40"></div>
+      <div data-tp-hero-shimmer class="tp-banner-shimmer absolute inset-y-0 w-1/2"></div>
       <!-- Subtle Aroma Vapor Particles -->
       <canvas data-tp-aroma-canvas class="absolute inset-0 w-full h-full"></canvas>
     </div>
 
     <!-- Content -->
-    <div class="relative z-10 px-6 py-16 sm:px-12 sm:py-24 pb-20 sm:pb-28 max-w-2xl">
+    <div class="relative z-10 px-6 py-16 sm:px-16 sm:py-24 pb-20 sm:pb-28 max-w-2xl">
       <span data-tp-hero-stagger class="text-xs font-semibold tracking-wider text-[#C9A227] uppercase block mb-3 font-sans">
         Toko Parfum Sungai Bangek, Padang
       </span>
@@ -46,6 +66,35 @@
           Cek Pesanan
         </a>
       </div>
+    </div>
+
+    <!-- Navigasi Slide Kiri/Kanan -->
+    <button type="button"
+            data-tp-hero-prev
+            aria-label="Banner sebelumnya"
+            class="tp-slide-nav-btn hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-sm bg-[#0A0E17]/70 border border-white/15 text-white items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer">
+      <i class="bi bi-chevron-left text-sm"></i>
+    </button>
+    <button type="button"
+            data-tp-hero-next
+            aria-label="Banner berikutnya"
+            class="tp-slide-nav-btn hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-sm bg-[#0A0E17]/70 border border-white/15 text-white items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer">
+      <i class="bi bi-chevron-right text-sm"></i>
+    </button>
+
+    <!-- Indikator Slide Minimalis (Bawah Kanan) -->
+    <div class="absolute bottom-5 right-5 sm:right-8 z-20 flex items-center gap-2" role="tablist" aria-label="Pilih slide banner">
+      @foreach($heroBanners as $idx => $banner)
+        <button type="button"
+                role="tab"
+                aria-label="Slide {{ $idx + 1 }}"
+                aria-selected="{{ $idx === 0 ? 'true' : 'false' }}"
+                data-tp-hero-dot="{{ $idx }}"
+                data-tp-active="{{ $idx === 0 ? '1' : '0' }}"
+                class="tp-hero-dot relative cursor-pointer">
+          <span data-tp-dot-progress class="block h-full w-full bg-[#C9A227] scale-x-0 origin-left"></span>
+        </button>
+      @endforeach
     </div>
 
     <!-- Indikator Scroll Halus di Bawah Hero -->
@@ -172,7 +221,7 @@
         </div>
       @empty
         <!-- Fallback jika database masih kosong -->
-        @foreach(['Oud Imperial' => 650000, 'Santal Velvet' => 520000, 'Rose Ébène' => 580000, 'Bergamot Drift' => 480000] as $nama => $harga)
+        @foreach(['Oud Imperial' => 145000, 'Santal Velvet' => 120000, 'Rose Ébène' => 135000, 'Bergamot Drift' => 95000] as $nama => $harga)
           <div class="stagger-item card-luxury card-interactive rounded-sm overflow-hidden border border-white/10 bg-[#101623] flex flex-col justify-between">
             <div class="aspect-[3/4] bg-[#131824] p-5 flex flex-col justify-between items-center text-center">
               <div class="w-full flex justify-between text-[10px] text-[#9AA3B2] uppercase">

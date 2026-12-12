@@ -813,3 +813,92 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     color: #60A5FA;
     border: 1px solid rgba(96, 165, 250, 0.3);
 }
+
+/* =========================================================
+   Hero Banner Slider: Shimmer, Spotlight & Minimal Dots
+   ========================================================= */
+[data-tp-hero] {
+    touch-action: pan-y;
+}
+
+.tp-hero-spotlight {
+    --tp-mx: 70%;
+    --tp-my: 45%;
+    background: radial-gradient(
+        480px circle at var(--tp-mx) var(--tp-my),
+        rgba(223, 185, 66, 0.2),
+        rgba(201, 162, 39, 0.05) 45%,
+        transparent 72%
+    );
+    transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tpBannerShimmer {
+    0% {
+        transform: translateX(-125%) skewX(-18deg);
+        opacity: 0;
+    }
+    25% {
+        opacity: 0.7;
+    }
+    100% {
+        transform: translateX(135%) skewX(-18deg);
+        opacity: 0;
+    }
+}
+
+.tp-banner-shimmer {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(223, 185, 66, 0.05) 35%,
+        rgba(255, 240, 190, 0.2) 50%,
+        rgba(223, 185, 66, 0.05) 65%,
+        transparent 100%
+    );
+    transform: translateX(-125%) skewX(-18deg);
+    opacity: 0;
+}
+
+.tp-banner-shimmer.is-sweeping {
+    animation: tpBannerShimmer 1.35s cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+.tp-hero-dot {
+    width: 1.5rem;
+    height: 0.25rem;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+    transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 0.25s ease;
+}
+
+.tp-hero-dot:hover {
+    background-color: rgba(255, 255, 255, 0.4);
+}
+
+.tp-hero-dot[data-tp-active="1"] {
+    width: 2.75rem;
+    background-color: rgba(201, 162, 39, 0.28);
+}
+
+.tp-slide-nav-btn {
+    backdrop-filter: blur(8px);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.25s ease,
+                background-color 0.25s ease,
+                color 0.25s ease,
+                opacity 0.25s ease;
+}
+
+.tp-slide-nav-btn:hover {
+    transform: scale(1.06);
+    border-color: #DFB942;
+    background-color: rgba(201, 162, 39, 0.2);
+    color: #DFB942;
+}
+
+.tp-slide-nav-btn:active {
+    transform: scale(0.95);
+}

@@ -81,8 +81,8 @@
           <div>
             <label class="form-label">Harga (Rp)</label>
             <input type="number" name="harga" required min="0" step="1"
-                   value="{{ old('harga', $parfum->harga ?? 500000) }}"
-                   placeholder="650000"
+                   value="{{ old('harga', $parfum->harga ?? 125000) }}"
+                   placeholder="150000"
                    class="form-control">
           </div>
 

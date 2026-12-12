@@ -54,7 +54,7 @@ class AdminSeeder extends Seeder
                 'nama'      => 'Oud Imperial Extrait',
                 'kategori'  => 'Unisex',
                 'volume'    => 100,
-                'harga'     => 650000,
+                'harga'     => 145000,
                 'stok'      => 20,
                 'deskripsi' => 'Perpaduan agarwood Kamboja langka dengan sentuhan amber resin dan vanilla madagascar hangat.',
                 'foto'      => null,
@@ -63,7 +63,7 @@ class AdminSeeder extends Seeder
                 'nama'      => 'Santal Velvet',
                 'kategori'  => 'Pria',
                 'volume'    => 100,
-                'harga'     => 520000,
+                'harga'     => 120000,
                 'stok'      => 15,
                 'deskripsi' => 'Keharuman kayu cendana Mysore berpadu dengan rempah kapulaga dan cedarwood elegan.',
                 'foto'      => null,
@@ -72,7 +72,7 @@ class AdminSeeder extends Seeder
                 'nama'      => 'Rose Ébène',
                 'kategori'  => 'Wanita',
                 'volume'    => 100,
-                'harga'     => 580000,
+                'harga'     => 135000,
                 'stok'      => 18,
                 'deskripsi' => 'Mawar damaskus misterius yang dipadukan dengan kayu eboni gelap dan sentuhan patchouli lembut.',
                 'foto'      => null,
@@ -81,7 +81,7 @@ class AdminSeeder extends Seeder
                 'nama'      => 'Bergamot Drift',
                 'kategori'  => 'Unisex',
                 'volume'    => 100,
-                'harga'     => 480000,
+                'harga'     => 95000,
                 'stok'      => 25,
                 'deskripsi' => 'Kesegaran bergamot Calabria dengan aroma laut segar dan sentuhan vetiver aromatik.',
                 'foto'      => null,
@@ -146,9 +146,9 @@ class AdminSeeder extends Seeder
                 'patokan'           => $alamat1->patokan,
                 'metode_pengiriman' => 'kurir_toko',
                 'metode_pembayaran' => 'transfer_bank',
-                'subtotal'          => 650000,
-                'ongkir'            => 0, // gratis karena >= 500k
-                'total_harga'       => 650000,
+                'subtotal'          => 145000,
+                'ongkir'            => 10000,
+                'total_harga'       => 155000,
                 'catatan_pembeli'   => 'Mohon bubble wrap tebal untuk gift.',
                 'status'            => 'menunggu_verifikasi',
                 'bukti_bayar'       => null,
@@ -161,9 +161,9 @@ class AdminSeeder extends Seeder
             [
                 'parfum_id'    => $parfums['Oud Imperial Extrait']->id,
                 'volume'       => 100,
-                'harga_satuan' => 650000,
+                'harga_satuan' => 145000,
                 'qty'          => 1,
-                'subtotal'     => 650000,
+                'subtotal'     => 145000,
             ]
         );
 
@@ -199,9 +199,9 @@ class AdminSeeder extends Seeder
                 'patokan'           => $alamat1->patokan,
                 'metode_pengiriman' => 'kurir_toko',
                 'metode_pembayaran' => 'cod',
-                'subtotal'          => 480000,
+                'subtotal'          => 95000,
                 'ongkir'            => 15000,
-                'total_harga'       => 495000,
+                'total_harga'       => 110000,
                 'catatan_pembeli'   => 'Telepon sebelum antar ke rumah.',
                 'status'            => 'dikirim',
                 'nomor_resi'        => 'KURIR-TP-01',
@@ -214,9 +214,9 @@ class AdminSeeder extends Seeder
             [
                 'parfum_id'    => $parfums['Bergamot Drift']->id,
                 'volume'       => 100,
-                'harga_satuan' => 480000,
+                'harga_satuan' => 95000,
                 'qty'          => 1,
-                'subtotal'     => 480000,
+                'subtotal'     => 95000,
             ]
         );
 
@@ -252,9 +252,9 @@ class AdminSeeder extends Seeder
                 'patokan'           => $alamat1->patokan,
                 'metode_pengiriman' => 'ambil_di_toko',
                 'metode_pembayaran' => 'transfer_bank',
-                'subtotal'          => 520000,
+                'subtotal'          => 120000,
                 'ongkir'            => 0,
-                'total_harga'       => 520000,
+                'total_harga'       => 120000,
                 'catatan_pembeli'   => null,
                 'status'            => 'selesai',
                 'dibayar_at'        => now()->subDays(2),
@@ -267,9 +267,9 @@ class AdminSeeder extends Seeder
             [
                 'parfum_id'    => $parfums['Santal Velvet']->id,
                 'volume'       => 100,
-                'harga_satuan' => 520000,
+                'harga_satuan' => 120000,
                 'qty'          => 1,
-                'subtotal'     => 520000,
+                'subtotal'     => 120000,
             ]
         );
 
