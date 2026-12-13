@@ -321,10 +321,41 @@
             @endif
           </div>
         @else
-          <div class="p-4 rounded-sm bg-[#151B2C] border border-white/5 text-xs text-[#A0AAB9] space-y-1">
+          <div class="p-4 rounded-sm bg-[#151B2C] border border-white/5 text-xs text-[#A0AAB9] space-y-2">
             <span class="font-bold text-white block">Status Pembayaran:</span>
             @if($order->metode_pembayaran === 'cod')
               <p class="text-[#34D399]">Metode Bayar di Tempat (COD). Tagih pembayaran saat kurir mengantar paket.</p>
+            @elseif($order->isAutomaticPayment())
+              @php
+                $isGatewayPaid = $order->payment_status === 'paid' || in_array($order->status, ['diproses', 'dikirim', 'selesai'], true);
+              @endphp
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[#9AA3B2]">Gateway:</span>
+                  <span class="text-white font-medium uppercase">{{ $order->payment_provider ?? 'sandbox' }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[#9AA3B2]">Channel:</span>
+                  <span class="text-[#C9A227] font-semibold">{{ $order->metode_pembayaran_label }}</span>
+                </div>
+                @if($order->payment_reference)
+                  <div class="flex items-center justify-between">
+                    <span class="text-[#9AA3B2]">Referensi:</span>
+                    <span class="font-mono text-white">{{ $order->payment_reference }}</span>
+                  </div>
+                @endif
+                <div class="pt-1 border-t border-white/5">
+                  @if($isGatewayPaid)
+                    <p class="text-[#34D399] font-semibold">
+                      <i class="bi bi-shield-check mr-1"></i> Pembayaran terverifikasi otomatis oleh Payment Gateway ({{ $order->dibayar_at ? $order->dibayar_at->format('d M Y H:i') : '-' }} WIB).
+                    </p>
+                  @elseif($order->status === 'dibatalkan')
+                    <p class="text-rose-400">Transaksi pembayaran kedaluwarsa / dibatalkan.</p>
+                  @else
+                    <p class="text-amber-300">Menunggu pelanggan menyelesaikan pembayaran via {{ $order->metode_pembayaran_label }} (verifikasi otomatis).</p>
+                  @endif
+                </div>
+              </div>
             @else
               <p class="text-amber-300">Pelanggan belum mengunggah bukti transfer bank.</p>
             @endif

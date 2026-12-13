@@ -26,6 +26,13 @@ class Order extends Model
         'maps_url',
         'metode_pengiriman',
         'metode_pembayaran',
+        'payment_channel',
+        'payment_provider',
+        'payment_status',
+        'payment_reference',
+        'payment_snap_token',
+        'payment_expires_at',
+        'payment_payload',
         'subtotal',
         'ongkir',
         'total_harga',
@@ -48,9 +55,11 @@ class Order extends Model
         'total_harga' => 'integer',
         'latitude'    => 'float',
         'longitude'   => 'float',
-        'dibayar_at'  => 'datetime',
-        'dikirim_at'  => 'datetime',
-        'selesai_at'  => 'datetime',
+        'dibayar_at'         => 'datetime',
+        'dikirim_at'         => 'datetime',
+        'selesai_at'         => 'datetime',
+        'payment_expires_at' => 'datetime',
+        'payment_payload'    => 'array',
     ];
 
     // Relasi
@@ -130,11 +139,37 @@ class Order extends Model
 
     public function getMetodePembayaranLabelAttribute(): string
     {
+        $channelLabel = $this->payment_channel_label;
+
         return match ($this->metode_pembayaran) {
+            'bank_va'       => $channelLabel ?: 'Transfer Bank Otomatis (VA)',
+            'ewallet'       => $channelLabel ?: 'Dompet Digital',
+            'qris'          => 'QRIS Otomatis',
             'transfer_bank' => 'Transfer Bank Manual (BCA)',
             'cod'           => 'Bayar di Tempat (COD)',
             default         => strtoupper(str_replace('_', ' ', $this->metode_pembayaran)),
         };
+    }
+
+    public function getPaymentChannelLabelAttribute(): ?string
+    {
+        return match ($this->payment_channel) {
+            'bca_va'     => 'BCA Virtual Account',
+            'bni_va'     => 'BNI Virtual Account',
+            'bri_va'     => 'BRI Virtual Account',
+            'mandiri_va' => 'Mandiri Bill / VA',
+            'gopay'      => 'GoPay',
+            'ovo'        => 'OVO',
+            'dana'       => 'DANA',
+            'shopeepay'  => 'ShopeePay',
+            'qris'       => 'QRIS',
+            default      => null,
+        };
+    }
+
+    public function isAutomaticPayment(): bool
+    {
+        return in_array($this->metode_pembayaran, ['bank_va', 'ewallet', 'qris'], true);
     }
 
     // State Guards
@@ -143,8 +178,17 @@ class Order extends Model
         return $this->status === 'menunggu_pembayaran';
     }
 
+    public function canPayOnline(): bool
+    {
+        return $this->status === 'menunggu_pembayaran' && $this->isAutomaticPayment();
+    }
+
     public function canUploadBuktiBayar(): bool
     {
+        if ($this->isAutomaticPayment()) {
+            return $this->status === 'menunggu_pembayaran';
+        }
+
         return in_array($this->status, ['menunggu_pembayaran', 'menunggu_verifikasi'], true)
             && $this->metode_pembayaran === 'transfer_bank';
     }

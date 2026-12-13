@@ -48,50 +48,23 @@
         @foreach($parfums as $item)
           <div class="stagger-item card-interactive group card-luxury rounded-sm overflow-hidden border border-white/10 hover:border-[#C9A227] transition-all flex flex-col justify-between bg-[#101623]">
 
-            <!-- Wadah Visual 3:4 -->
-            <div class="relative aspect-[3/4] w-full overflow-hidden bg-[#131824]">
-              @if($item->foto)
-                <img src="{{ asset($item->foto) }}" alt="{{ $item->nama }}" class="w-full h-full object-cover">
-              @else
-                <!-- Fallback Siluet Botol Minimalis (3:4) -->
-                <div class="w-full h-full p-5 flex flex-col justify-between items-center text-center relative border-b border-white/5">
-                  <div class="w-full flex justify-between items-center text-[10px] text-[#A0AAB9] uppercase tracking-wider">
-                    <span class="px-2 py-0.5 bg-[#0A0E17] border border-white/10 text-white font-medium">
-                      {{ $item->kategori }}
-                    </span>
-                    <span>{{ $item->volume }} ml</span>
-                  </div>
-
-                  <div class="my-auto flex flex-col items-center">
-                    <svg class="w-9 h-14 stroke-[#C9A227] fill-none stroke-[1.2] mb-2.5 opacity-80" viewBox="0 0 24 38">
-                      <rect x="7" y="2" width="10" height="6" rx="0.5" stroke="currentColor"/>
-                      <rect x="9" y="8" width="6" height="2" stroke="currentColor"/>
-                      <rect x="3" y="10" width="18" height="25" rx="1" stroke="currentColor"/>
-                      <rect x="6" y="15" width="12" height="15" rx="0.5" stroke="currentColor" stroke-dasharray="1 1" opacity="0.6"/>
-                      <text x="12" y="24" text-anchor="middle" font-size="5" fill="#C9A227" font-family="serif" font-weight="bold">TP</text>
-                    </svg>
-                    <span class="font-serif text-sm text-white font-semibold tracking-wider block leading-tight">
-                      {{ $item->nama }}
-                    </span>
-                    <span class="text-[9px] uppercase tracking-[0.25em] text-[#C9A227] mt-1 font-sans">
-                      Tuan Parfum
-                    </span>
-                  </div>
-
-                  <div class="w-full text-right text-[9px] text-[#6E7889]">
-                    Foto Belum Diunggah
-                  </div>
-                </div>
-              @endif
+            <!-- Wadah Visual 3:4 (Multi-Foto Scrollable) -->
+            <div class="relative">
+              @include('partials.product-photo-slider', [
+                  'parfum'    => $item,
+                  'variant'   => 'card',
+                  'href'      => null,
+                  'stockMode' => 'admin',
+              ])
 
               <!-- Badge Stok Floating -->
-              <div class="absolute bottom-2 left-2 z-10">
+              <div class="absolute top-2 left-2 z-20">
                 @if($item->stok > 5)
-                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-[#34D399]/20 text-[#34D399] border border-[#34D399]/40 rounded-sm uppercase tracking-wider tabular-nums">
+                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-[#0A0E17]/80 text-[#34D399] border border-[#34D399]/40 rounded-sm uppercase tracking-wider tabular-nums">
                     Stok: {{ $item->stok }}
                   </span>
                 @else
-                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-[#FBBF24]/20 text-[#FBBF24] border border-[#FBBF24]/40 rounded-sm uppercase tracking-wider tabular-nums">
+                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-[#0A0E17]/80 text-[#FBBF24] border border-[#FBBF24]/40 rounded-sm uppercase tracking-wider tabular-nums">
                     Stok Rendah: {{ $item->stok }}
                   </span>
                 @endif

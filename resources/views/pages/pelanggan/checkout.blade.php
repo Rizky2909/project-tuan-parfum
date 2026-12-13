@@ -177,33 +177,115 @@
 
       <!-- Step 3: Metode Pembayaran -->
       <div class="card-luxury p-6 sm:p-7 space-y-5 rounded-sm bg-[#101623] border border-white/10">
-        <div class="flex items-center gap-3 border-b border-white/10 pb-3">
-          <i class="bi bi-credit-card text-[#C9A227] text-lg"></i>
-          <h2 class="font-serif text-xl font-bold text-white">3. Metode Pembayaran</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div class="flex items-center gap-3">
+            <i class="bi bi-credit-card text-[#C9A227] text-lg"></i>
+            <h2 class="font-serif text-xl font-bold text-white">3. Metode Pembayaran</h2>
+          </div>
+          <span class="px-2.5 py-1 rounded-sm bg-[#C9A227]/10 border border-[#C9A227]/30 text-[#C9A227] text-[10px] font-semibold uppercase tracking-wider">
+            Verifikasi Otomatis (Sandbox)
+          </span>
         </div>
 
-        <div class="space-y-3">
-          <!-- Transfer Bank Manual -->
-          <label class="flex items-start gap-3 p-4 rounded-sm bg-[#151B2C] border-2 border-[#C9A227] cursor-pointer hover:border-[#DFB942] transition-colors">
-            <input type="radio" name="metode_pembayaran" value="transfer_bank" checked class="accent-[#C9A227] mt-1 w-4 h-4">
-            <div>
-              <span class="text-sm font-bold text-white block">Transfer Bank Manual (BCA)</span>
-              <p class="text-xs text-[#A0AAB9] mt-0.5">
-                Transfer ke rekening resmi Tuan Parfum dan upload bukti transfer setelah pesanan dibuat. Diverifikasi oleh Admin.
-              </p>
-            </div>
-          </label>
+        @php
+          $oldMethod = old('metode_pembayaran', 'bank_va');
+          $oldChannel = old('payment_channel', 'bca_va');
+        @endphp
+        <input type="hidden" name="payment_channel" id="payment_channel_input" value="{{ $oldChannel }}">
 
-          <!-- Bayar di Tempat (COD) -->
-          <label class="flex items-start gap-3 p-4 rounded-sm bg-[#151B2C] border border-white/10 cursor-pointer hover:border-white/30 transition-colors">
-            <input type="radio" name="metode_pembayaran" value="cod" class="accent-[#C9A227] mt-1 w-4 h-4">
-            <div>
-              <span class="text-sm font-bold text-white block">Bayar di Tempat (COD)</span>
-              <p class="text-xs text-[#A0AAB9] mt-0.5">
-                Bayar tunai kepada kurir kami saat paket wewangian sampai di rumah Anda (Wilayah Kota Padang).
-              </p>
+        <div class="space-y-3" id="payment-methods-group">
+          <!-- 1. Bank Virtual Account -->
+          <div class="payment-option-card rounded-sm bg-[#151B2C] border {{ $oldMethod === 'bank_va' ? 'border-2 border-[#C9A227]' : 'border border-white/10' }} transition-colors" data-method-card="bank_va">
+            <label class="flex items-start gap-3 p-4 cursor-pointer">
+              <input type="radio" name="metode_pembayaran" value="bank_va" {{ $oldMethod === 'bank_va' ? 'checked' : '' }}
+                     onchange="selectPaymentMethod('bank_va')" class="accent-[#C9A227] mt-1 w-4 h-4">
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-white">Transfer Bank Otomatis (Virtual Account)</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-sm bg-[#34D399]/10 border border-[#34D399]/30 text-[#34D399] font-semibold uppercase">Instan</span>
+                </div>
+                <p class="text-xs text-[#A0AAB9] mt-0.5">
+                  Dapatkan nomor Virtual Account unik. Pembayaran terkonfirmasi otomatis tanpa upload bukti transfer.
+                </p>
+              </div>
+            </label>
+            <div class="px-4 pb-4 pt-1 pl-11 {{ $oldMethod === 'bank_va' ? '' : 'hidden' }}" data-channel-panel="bank_va">
+              <span class="text-[10px] uppercase tracking-wider text-[#9AA3B2] block mb-2">Pilih Bank Virtual Account:</span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                @foreach(['bca_va' => 'BCA VA', 'bni_va' => 'BNI VA', 'bri_va' => 'BRI VA', 'mandiri_va' => 'Mandiri VA'] as $chKey => $chLabel)
+                  <button type="button"
+                          data-channel-btn="{{ $chKey }}"
+                          data-parent-method="bank_va"
+                          onclick="selectPaymentChannel('bank_va', '{{ $chKey }}')"
+                          class="px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer {{ $oldMethod === 'bank_va' && $oldChannel === $chKey ? 'bg-[#C9A227] text-[#0A0E17] border-[#C9A227]' : 'bg-[#0A0E17] text-[#E6E9EF] border-white/15 hover:border-[#C9A227]/60' }}">
+                    {{ $chLabel }}
+                  </button>
+                @endforeach
+              </div>
             </div>
-          </label>
+          </div>
+
+          <!-- 2. Dompet Digital (E-Wallet) -->
+          <div class="payment-option-card rounded-sm bg-[#151B2C] border {{ $oldMethod === 'ewallet' ? 'border-2 border-[#C9A227]' : 'border border-white/10' }} transition-colors" data-method-card="ewallet">
+            <label class="flex items-start gap-3 p-4 cursor-pointer">
+              <input type="radio" name="metode_pembayaran" value="ewallet" {{ $oldMethod === 'ewallet' ? 'checked' : '' }}
+                     onchange="selectPaymentMethod('ewallet')" class="accent-[#C9A227] mt-1 w-4 h-4">
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-white">Dompet Digital (E-Wallet)</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-sm bg-[#34D399]/10 border border-[#34D399]/30 text-[#34D399] font-semibold uppercase">Otomatis</span>
+                </div>
+                <p class="text-xs text-[#A0AAB9] mt-0.5">
+                  Bayar cepat menggunakan GoPay, OVO, DANA, atau ShopeePay dengan verifikasi otomatis via API Payment Gateway.
+                </p>
+              </div>
+            </label>
+            <div class="px-4 pb-4 pt-1 pl-11 {{ $oldMethod === 'ewallet' ? '' : 'hidden' }}" data-channel-panel="ewallet">
+              <span class="text-[10px] uppercase tracking-wider text-[#9AA3B2] block mb-2">Pilih Dompet Digital:</span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                @foreach(['gopay' => 'GoPay', 'ovo' => 'OVO', 'dana' => 'DANA', 'shopeepay' => 'ShopeePay'] as $chKey => $chLabel)
+                  <button type="button"
+                          data-channel-btn="{{ $chKey }}"
+                          data-parent-method="ewallet"
+                          onclick="selectPaymentChannel('ewallet', '{{ $chKey }}')"
+                          class="px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer {{ $oldMethod === 'ewallet' && $oldChannel === $chKey ? 'bg-[#C9A227] text-[#0A0E17] border-[#C9A227]' : 'bg-[#0A0E17] text-[#E6E9EF] border-white/15 hover:border-[#C9A227]/60' }}">
+                    {{ $chLabel }}
+                  </button>
+                @endforeach
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. QRIS Otomatis -->
+          <div class="payment-option-card rounded-sm bg-[#151B2C] border {{ $oldMethod === 'qris' ? 'border-2 border-[#C9A227]' : 'border border-white/10' }} transition-colors" data-method-card="qris">
+            <label class="flex items-start gap-3 p-4 cursor-pointer">
+              <input type="radio" name="metode_pembayaran" value="qris" {{ $oldMethod === 'qris' ? 'checked' : '' }}
+                     onchange="selectPaymentMethod('qris')" class="accent-[#C9A227] mt-1 w-4 h-4">
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-white">QRIS Otomatis (Semua Bank &amp; E-Wallet)</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-sm bg-[#34D399]/10 border border-[#34D399]/30 text-[#34D399] font-semibold uppercase">Scan QR</span>
+                </div>
+                <p class="text-xs text-[#A0AAB9] mt-0.5">
+                  Tampilkan kode QRIS dinamis sesuai nominal pesanan. Status pesanan langsung diproses begitu pembayaran sukses.
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <!-- 4. Bayar di Tempat (COD) -->
+          <div class="payment-option-card rounded-sm bg-[#151B2C] border {{ $oldMethod === 'cod' ? 'border-2 border-[#C9A227]' : 'border border-white/10' }} transition-colors" data-method-card="cod">
+            <label class="flex items-start gap-3 p-4 cursor-pointer">
+              <input type="radio" name="metode_pembayaran" value="cod" {{ $oldMethod === 'cod' ? 'checked' : '' }}
+                     onchange="selectPaymentMethod('cod')" class="accent-[#C9A227] mt-1 w-4 h-4">
+              <div>
+                <span class="text-sm font-bold text-white block">Bayar di Tempat (COD)</span>
+                <p class="text-xs text-[#A0AAB9] mt-0.5">
+                  Bayar tunai kepada kurir kami saat paket wewangian sampai di rumah Anda (Wilayah Kota Padang).
+                </p>
+              </div>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -423,6 +505,58 @@
     btn.innerHTML = '<span class="animate-spin inline-block mr-2">⟳</span> Memproses Pesanan...';
   });
 
-  document.addEventListener('DOMContentLoaded', () => updateShipping());
+  const DEFAULT_CHANNELS = {
+    bank_va: 'bca_va',
+    ewallet: 'gopay',
+    qris: 'qris',
+    cod: '',
+  };
+
+  function selectPaymentChannel(method, channel) {
+    const channelInput = document.getElementById('payment_channel_input');
+    if (channelInput) {
+      channelInput.value = channel;
+    }
+
+    document.querySelectorAll('[data-channel-btn]').forEach((btn) => {
+      const active = btn.dataset.parentMethod === method && btn.dataset.channelBtn === channel;
+      btn.className = active
+        ? 'px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer bg-[#C9A227] text-[#0A0E17] border-[#C9A227]'
+        : 'px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer bg-[#0A0E17] text-[#E6E9EF] border-white/15 hover:border-[#C9A227]/60';
+    });
+  }
+
+  function selectPaymentMethod(method) {
+    document.querySelectorAll('[data-method-card]').forEach((card) => {
+      const isSelected = card.dataset.methodCard === method;
+      card.classList.toggle('border-2', isSelected);
+      card.classList.toggle('border-[#C9A227]', isSelected);
+      card.classList.toggle('border-white/10', !isSelected);
+    });
+
+    document.querySelectorAll('[data-channel-panel]').forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.channelPanel !== method);
+    });
+
+    const channelInput = document.getElementById('payment_channel_input');
+    const currentChannel = channelInput ? channelInput.value : '';
+    const validForMethod = Array.from(document.querySelectorAll(`[data-parent-method="${method}"]`))
+      .map((b) => b.dataset.channelBtn);
+
+    if (method === 'bank_va' || method === 'ewallet') {
+      const nextChannel = validForMethod.includes(currentChannel) ? currentChannel : DEFAULT_CHANNELS[method];
+      selectPaymentChannel(method, nextChannel);
+    } else if (channelInput) {
+      channelInput.value = DEFAULT_CHANNELS[method] || '';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateShipping();
+    const checkedMethod = document.querySelector('input[name="metode_pembayaran"]:checked');
+    if (checkedMethod) {
+      selectPaymentMethod(checkedMethod.value);
+    }
+  });
 </script>
 @endsection

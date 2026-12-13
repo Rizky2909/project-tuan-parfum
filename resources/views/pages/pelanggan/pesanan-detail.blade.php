@@ -172,7 +172,12 @@
         </h3>
 
         <div class="space-y-3">
-          @if($order->canUploadBuktiBayar())
+          @if($order->canPayOnline())
+            <a href="{{ route('pembayaran', $order->kode_order) }}"
+               class="btn-gold w-full h-11 rounded-sm text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 shadow-md">
+              <i class="bi bi-credit-card"></i> Bayar Sekarang (Otomatis)
+            </a>
+          @elseif($order->canUploadBuktiBayar())
             <a href="{{ route('pembayaran', $order->kode_order) }}"
                class="btn-gold w-full h-11 rounded-sm text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 shadow-md">
               <i class="bi bi-credit-card"></i> Unggah Bukti Pembayaran

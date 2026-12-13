@@ -1,4 +1,5 @@
 import './bootstrap';
+import { initProductSliders } from './product-sliders.js';
 
 /**
  * Tuan Parfum — Entry Point Frontend
@@ -34,6 +35,7 @@ function initFallbackReveals() {
 
 document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.replace('no-js', 'js-ready');
+    initProductSliders();
 
     if (document.body?.dataset?.tpExperience === 'luxury') {
         import('./animations/bootstrap.js')

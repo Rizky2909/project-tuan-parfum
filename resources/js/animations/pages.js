@@ -84,11 +84,22 @@ export function initDetailInteractions() {
     const detailRoot = document.querySelector('[data-tp-detail-root]');
     if (!detailRoot) return;
 
-    // 1. Hover zoom mengikuti kursor di desktop
+    // 1. Hover zoom mengikuti kursor di desktop (mendukung multi-slide aktif)
     const mediaFrame = detailRoot.querySelector('[data-tp-detail-media]');
-    const zoomTarget = mediaFrame?.querySelector('[data-tp-detail-zoom]');
-    if (mediaFrame && zoomTarget && isFinePointer() && !isMobileViewport()) {
+    if (mediaFrame && isFinePointer() && !isMobileViewport()) {
+        const getActiveZoomTarget = () => {
+            const sliderRoot = mediaFrame.closest('[data-tp-slider-root]');
+            const activeIdx = Number(sliderRoot?.dataset?.tpActiveIndex || 0);
+            const slides = Array.from(mediaFrame.querySelectorAll('[data-tp-slider-slide]'));
+            if (slides[activeIdx]) {
+                return slides[activeIdx].querySelector('[data-tp-detail-zoom]');
+            }
+            return mediaFrame.querySelector('[data-tp-detail-zoom]');
+        };
+
         mediaFrame.addEventListener('mousemove', (e) => {
+            const zoomTarget = getActiveZoomTarget();
+            if (!zoomTarget) return;
             const rect = mediaFrame.getBoundingClientRect();
             const xPct = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
             const yPct = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
@@ -97,8 +108,10 @@ export function initDetailInteractions() {
         });
 
         mediaFrame.addEventListener('mouseleave', () => {
-            zoomTarget.style.transformOrigin = '50% 50%';
-            zoomTarget.style.transform = 'scale(1)';
+            mediaFrame.querySelectorAll('[data-tp-detail-zoom]').forEach((zoomTarget) => {
+                zoomTarget.style.transformOrigin = '50% 50%';
+                zoomTarget.style.transform = 'scale(1)';
+            });
         });
     }
 

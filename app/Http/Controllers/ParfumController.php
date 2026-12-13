@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Parfum;
+use App\Models\ParfumPhoto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,8 @@ class ParfumController extends Controller
      */
     public function index()
     {
-        // Mengambil data parfum terbaru dari database
-        $parfums = Parfum::latest()->get();
+        // Mengambil data parfum terbaru beserta galeri fotonya
+        $parfums = Parfum::with('photos')->latest()->get();
 
         return view('pages.admin.parfum', compact('parfums'));
     }
@@ -45,11 +46,10 @@ class ParfumController extends Controller
         Cache::lock($lockKey, 10)->block(5, function () use ($request, &$validatedData) {
             $this->ensureUniqueParfum($validatedData['nama'], $validatedData['kategori'], (int) $validatedData['volume']);
 
-            // Upload file foto jika admin mengunggahnya
-            $validatedData['foto'] = $this->uploadFoto($request);
+            $parfumData = collect($validatedData)->except(['foto', 'fotos', 'delete_photos', 'primary_photo_id'])->all();
+            $parfum = Parfum::create($parfumData);
 
-            // Simpan data ke tabel parfums
-            Parfum::create($validatedData);
+            $this->syncParfumPhotos($parfum, $request);
         });
 
         return redirect()->route('admin.parfum')
@@ -61,7 +61,7 @@ class ParfumController extends Controller
      */
     public function edit($id)
     {
-        $parfum = Parfum::findOrFail($id);
+        $parfum = Parfum::with('photos')->findOrFail($id);
         return view('pages.admin.parfum-form', compact('parfum', 'id'));
     }
 
@@ -70,7 +70,7 @@ class ParfumController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $parfum = Parfum::findOrFail($id);
+        $parfum = Parfum::with('photos')->findOrFail($id);
         $validatedData = $this->validateParfum($request);
 
         $lockKey = $this->parfumLockKey($validatedData['nama'], $validatedData['kategori'], (int) $validatedData['volume']);
@@ -83,12 +83,10 @@ class ParfumController extends Controller
                 $parfum->id
             );
 
-            $uploadedFoto = $this->uploadFoto($request);
-            if ($uploadedFoto !== null) {
-                $validatedData['foto'] = $uploadedFoto;
-            }
+            $parfumData = collect($validatedData)->except(['foto', 'fotos', 'delete_photos', 'primary_photo_id'])->all();
+            $parfum->update($parfumData);
 
-            $parfum->update($validatedData);
+            $this->syncParfumPhotos($parfum, $request);
         });
 
         return redirect()->route('admin.parfum')
@@ -101,18 +99,27 @@ class ParfumController extends Controller
     private function validateParfum(Request $request): array
     {
         $validatedData = $request->validate([
-            'nama'      => 'required|string|max:255',
-            'kategori'  => 'required|string',
-            'volume'    => 'required|integer|min:1',
-            'harga'     => 'required|numeric|min:0',
-            'stok'      => 'required|integer|min:0',
-            'deskripsi' => 'nullable|string',
-            'foto'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'nama'             => 'required|string|max:255',
+            'kategori'         => 'required|string',
+            'volume'           => 'required|integer|min:1',
+            'harga'            => 'required|numeric|min:0',
+            'stok'             => 'required|integer|min:0',
+            'deskripsi'        => 'nullable|string',
+            'foto'             => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'fotos'            => 'nullable|array|max:8',
+            'fotos.*'          => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+            'delete_photos'    => 'nullable|array',
+            'delete_photos.*'  => 'integer',
+            'primary_photo_id' => 'nullable|integer',
         ], [
             'nama.required'     => 'Nama parfum wajib diisi.',
             'kategori.required' => 'Pilih kategori wewangian.',
             'harga.required'    => 'Harga parfum wajib diisi.',
             'stok.required'     => 'Jumlah stok wajib diisi.',
+            'fotos.max'         => 'Maksimal 8 foto produk dapat diunggah sekaligus.',
+            'fotos.*.image'     => 'Semua file foto harus berupa gambar.',
+            'fotos.*.mimes'     => 'Format foto harus JPG, PNG, atau WEBP.',
+            'fotos.*.max'       => 'Ukuran tiap foto maksimal 2 MB.',
         ]);
 
         $validatedData['nama'] = trim($validatedData['nama']);
@@ -151,19 +158,96 @@ class ParfumController extends Controller
     }
 
     /**
-     * Unggah foto parfum jika ada pada request.
+     * Sinkronkan multi-foto parfum: hapus foto terpilih, simpan unggahan baru, dan tetapkan foto utama.
      */
-    private function uploadFoto(Request $request): ?string
+    private function syncParfumPhotos(Parfum $parfum, Request $request): void
     {
-        if (! $request->hasFile('foto')) {
-            return null;
+        $deleteIds = collect($request->input('delete_photos', []))
+            ->map(fn ($v) => (int) $v)
+            ->filter()
+            ->all();
+
+        if (! empty($deleteIds)) {
+            $toDelete = ParfumPhoto::where('parfum_id', $parfum->id)
+                ->whereIn('id', $deleteIds)
+                ->get();
+
+            foreach ($toDelete as $photo) {
+                $this->deletePhotoFileIfUnused($photo->path, $photo->id);
+                $photo->delete();
+            }
         }
 
-        $file = $request->file('foto');
-        $fileName = time() . '_' . $file->getClientOriginalName();
-        $file->move(public_path('images/parfums'), $fileName);
+        $files = [];
+        if ($request->hasFile('fotos')) {
+            foreach ($request->file('fotos') as $f) {
+                if ($f) {
+                    $files[] = $f;
+                }
+            }
+        }
+        if ($request->hasFile('foto')) {
+            $files[] = $request->file('foto');
+        }
 
-        return 'images/parfums/' . $fileName;
+        if (! empty($files)) {
+            $destination = public_path('images/parfums');
+            if (! file_exists($destination)) {
+                mkdir($destination, 0755, true);
+            }
+
+            $nextOrder = (int) (ParfumPhoto::where('parfum_id', $parfum->id)->max('sort_order') ?? -1) + 1;
+
+            foreach ($files as $file) {
+                $safeName = time() . '_' . Str::random(6) . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
+                $file->move($destination, $safeName);
+
+                ParfumPhoto::create([
+                    'parfum_id'  => $parfum->id,
+                    'path'       => 'images/parfums/' . $safeName,
+                    'sort_order' => $nextOrder++,
+                    'is_primary' => false,
+                ]);
+            }
+        }
+
+        $remaining = ParfumPhoto::where('parfum_id', $parfum->id)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($remaining->isEmpty()) {
+            $parfum->update(['foto' => null]);
+            return;
+        }
+
+        $requestedPrimaryId = (int) $request->input('primary_photo_id', 0);
+        $primaryPhoto = $remaining->firstWhere('id', $requestedPrimaryId)
+            ?? $remaining->firstWhere('is_primary', true)
+            ?? $remaining->first();
+
+        ParfumPhoto::where('parfum_id', $parfum->id)->update(['is_primary' => false]);
+        $primaryPhoto->update(['is_primary' => true]);
+
+        $parfum->update(['foto' => $primaryPhoto->path]);
+    }
+
+    private function deletePhotoFileIfUnused(string $relativePath, int $ignorePhotoId): void
+    {
+        if (! str_starts_with($relativePath, 'images/parfums/')) {
+            return;
+        }
+
+        $stillReferenced = ParfumPhoto::where('path', $relativePath)
+            ->where('id', '!=', $ignorePhotoId)
+            ->exists();
+
+        if (! $stillReferenced) {
+            $fullPath = public_path($relativePath);
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        }
     }
 
     /**
@@ -171,7 +255,10 @@ class ParfumController extends Controller
      */
     public function destroy($id)
     {
-        $parfum = Parfum::findOrFail($id);
+        $parfum = Parfum::with('photos')->findOrFail($id);
+        foreach ($parfum->photos as $photo) {
+            $this->deletePhotoFileIfUnused($photo->path, $photo->id);
+        }
         $parfum->delete();
 
         return redirect()->route('admin.parfum')

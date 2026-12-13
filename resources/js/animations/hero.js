@@ -175,6 +175,207 @@ function initHeroMagnetic(heroSection, config) {
 }
 
 /**
+ * Slider 4 Banner Hero + Ken Burns + Shimmer + Mouse Spotlight/Parallax + Swipe.
+ */
+function initHeroBannerSlider(heroSection) {
+    const slides = Array.from(heroSection.querySelectorAll('[data-tp-hero-slide]'));
+    if (slides.length <= 1) return;
+
+    const dots = Array.from(heroSection.querySelectorAll('[data-tp-hero-dot]'));
+    const prevBtn = heroSection.querySelector('[data-tp-hero-prev]');
+    const nextBtn = heroSection.querySelector('[data-tp-hero-next]');
+    const shimmerEl = heroSection.querySelector('[data-tp-hero-shimmer]');
+    const spotlight = heroSection.querySelector('[data-tp-hero-spotlight]');
+    const stage = heroSection.querySelector('[data-tp-hero-stage]');
+
+    const AUTOPLAY_DURATION = 5.2;
+    const total = slides.length;
+    let currentIndex = 0;
+    let isAnimating = false;
+    let isPaused = false;
+    let kenBurnsTween = null;
+    let progressTween = null;
+
+    const triggerShimmer = () => {
+        if (!shimmerEl) return;
+        shimmerEl.classList.remove('is-sweeping');
+        void shimmerEl.offsetWidth;
+        shimmerEl.classList.add('is-sweeping');
+    };
+
+    const startKenBurns = (slide) => {
+        if (kenBurnsTween) kenBurnsTween.kill();
+        const img = slide.querySelector('[data-tp-hero-slide-img]');
+        if (!img) return;
+        kenBurnsTween = gsap.fromTo(
+            img,
+            { scale: 1.09, xPercent: 0 },
+            { scale: 1.01, xPercent: -1.4, duration: AUTOPLAY_DURATION + 1.2, ease: 'power1.out' }
+        );
+    };
+
+    const updateIndicators = (activeIdx) => {
+        dots.forEach((dot, idx) => {
+            const isActive = idx === activeIdx;
+            dot.dataset.tpActive = isActive ? '1' : '0';
+            dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            const bar = dot.querySelector('[data-tp-dot-progress]');
+            if (bar && !isActive) {
+                gsap.killTweensOf(bar);
+                gsap.set(bar, { scaleX: 0 });
+            }
+        });
+    };
+
+    const restartAutoplay = () => {
+        if (progressTween) progressTween.kill();
+        const activeBar = dots[currentIndex]?.querySelector('[data-tp-dot-progress]');
+        if (activeBar) {
+            gsap.set(activeBar, { scaleX: 0, transformOrigin: 'left center' });
+            progressTween = gsap.to(activeBar, {
+                scaleX: 1,
+                duration: AUTOPLAY_DURATION,
+                ease: 'none',
+                paused: isPaused,
+                onComplete: () => goToSlide((currentIndex + 1) % total, 1),
+            });
+        } else {
+            progressTween = gsap.delayedCall(AUTOPLAY_DURATION, () => {
+                if (!isPaused) goToSlide((currentIndex + 1) % total, 1);
+            });
+        }
+    };
+
+    const goToSlide = (targetIndex, direction = 1) => {
+        const nextIdx = (targetIndex + total) % total;
+        if (nextIdx === currentIndex || isAnimating) return;
+
+        const prevSlide = slides[currentIndex];
+        const nextSlide = slides[nextIdx];
+
+        currentIndex = nextIdx;
+        isAnimating = true;
+        updateIndicators(currentIndex);
+        triggerShimmer();
+
+        gsap.killTweensOf([prevSlide, nextSlide]);
+        prevSlide.style.zIndex = '1';
+        nextSlide.style.zIndex = '2';
+
+        const tl = gsap.timeline({
+            onComplete: () => {
+                prevSlide.classList.remove('opacity-100');
+                prevSlide.classList.add('opacity-0');
+                prevSlide.style.zIndex = '0';
+                nextSlide.classList.remove('opacity-0');
+                nextSlide.classList.add('opacity-100');
+                gsap.set(prevSlide, { clearProps: 'transform,opacity' });
+                gsap.set(nextSlide, { clearProps: 'transform,opacity' });
+                isAnimating = false;
+            },
+        });
+
+        tl.fromTo(
+            nextSlide,
+            { opacity: 0, xPercent: direction * 5 },
+            { opacity: 1, xPercent: 0, duration: 0.85, ease: LUXURY_EASE },
+            0
+        ).to(
+            prevSlide,
+            { opacity: 0, xPercent: direction * -4, duration: 0.78, ease: LUXURY_EASE },
+            0
+        );
+
+        startKenBurns(nextSlide);
+        restartAutoplay();
+    };
+
+    updateIndicators(0);
+    startKenBurns(slides[0]);
+    restartAutoplay();
+
+    prevBtn?.addEventListener('click', () => goToSlide(currentIndex - 1, -1));
+    nextBtn?.addEventListener('click', () => goToSlide(currentIndex + 1, 1));
+    dots.forEach((dot, idx) => {
+        dot.addEventListener('click', () => {
+            if (idx !== currentIndex) goToSlide(idx, idx > currentIndex ? 1 : -1);
+        });
+    });
+
+    const pause = () => {
+        isPaused = true;
+        progressTween?.pause();
+    };
+    const resume = () => {
+        isPaused = false;
+        progressTween?.resume();
+    };
+
+    heroSection.addEventListener('mouseenter', pause);
+    heroSection.addEventListener('mouseleave', resume);
+    heroSection.addEventListener('focusin', pause);
+    heroSection.addEventListener('focusout', resume);
+
+    heroSection.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goToSlide(currentIndex - 1, -1);
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goToSlide(currentIndex + 1, 1);
+        }
+    });
+
+    let startX = null;
+    let startY = null;
+    heroSection.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, a')) return;
+        startX = e.clientX;
+        startY = e.clientY;
+    });
+    heroSection.addEventListener('pointerup', (e) => {
+        if (startX === null || startY === null) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        startX = null;
+        startY = null;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) goToSlide(currentIndex + 1, 1);
+            else goToSlide(currentIndex - 1, -1);
+        }
+    });
+
+    if (isFinePointer() && !isMobileViewport()) {
+        const stageX = stage ? gsap.quickTo(stage, 'x', { duration: 0.75, ease: 'power3.out' }) : null;
+        const stageY = stage ? gsap.quickTo(stage, 'y', { duration: 0.75, ease: 'power3.out' }) : null;
+
+        heroSection.addEventListener('mousemove', (e) => {
+            const rect = heroSection.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / rect.width;
+            const relY = (e.clientY - rect.top) / rect.height;
+
+            if (spotlight) {
+                spotlight.style.setProperty('--tp-mx', `${(relX * 100).toFixed(1)}%`);
+                spotlight.style.setProperty('--tp-my', `${(relY * 100).toFixed(1)}%`);
+                spotlight.style.opacity = '1';
+            }
+            if (stageX && stageY) {
+                stageX((0.5 - relX) * 14);
+                stageY((0.5 - relY) * 8);
+            }
+        });
+
+        heroSection.addEventListener('mouseleave', () => {
+            if (spotlight) spotlight.style.opacity = '0.4';
+            if (stageX && stageY) {
+                stageX(0);
+                stageY(0);
+            }
+        });
+    }
+}
+
+/**
  * Inisialisasi seluruh animasi Hero Beranda.
  */
 export function initHero(config) {
@@ -257,6 +458,7 @@ export function initHero(config) {
         });
     }
 
+    initHeroBannerSlider(heroSection);
     initAromaParticles(heroSection, config);
     initHeroMagnetic(heroSection, config);
 }
