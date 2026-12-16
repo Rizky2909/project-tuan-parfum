@@ -57,6 +57,9 @@
               </label>
               <input type="text" name="name" value="{{ old('name', Auth::user()->name) }}" required
                      class="w-full bg-[#161E2E] border border-white/10 rounded-sm px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#C9A227]">
+              @error('name')
+                <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+              @enderror
             </div>
 
             <div>
@@ -65,6 +68,9 @@
               </label>
               <input type="email" name="email" value="{{ old('email', Auth::user()->email) }}" required
                      class="w-full bg-[#161E2E] border border-white/10 rounded-sm px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#C9A227]">
+              @error('email')
+                <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+              @enderror
             </div>
           </div>
 
@@ -77,6 +83,86 @@
                class="px-5 py-2.5 rounded-sm border border-white/10 text-xs font-semibold uppercase tracking-wider text-[#A0AAB9] hover:text-white transition-colors">
               Kelola Buku Alamat &rarr;
             </a>
+          </div>
+        </form>
+      </div>
+
+      <!-- Form Ubah Password -->
+      <div class="card-luxury p-6 sm:p-8 space-y-6 rounded-sm bg-[#101623] border border-white/10">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-white tracking-wide">
+              Ubah Password
+            </h2>
+            <p class="text-[11px] text-[#A0AAB9] mt-0.5">
+              Perbarui kata sandi akun Anda secara berkala untuk keamanan tambahan
+            </p>
+          </div>
+          <i class="bi bi-shield-lock text-[#C9A227] text-lg"></i>
+        </div>
+
+        <form action="{{ route('profil.password') }}" method="POST" class="space-y-5">
+          @csrf
+          @method('PUT')
+
+          <div>
+            <label for="current_password" class="block text-xs font-semibold uppercase tracking-[0.12em] text-[#A0AAB9] mb-1.5">
+              Password Lama
+            </label>
+            <div class="relative">
+              <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
+                     placeholder="Masukkan password lama Anda"
+                     class="w-full bg-[#161E2E] border {{ $errors->has('current_password') ? 'border-rose-500/60' : 'border-white/10' }} rounded-sm pl-4 pr-11 py-2.5 text-sm text-white placeholder-[#6E7889] focus:outline-none focus:border-[#C9A227]">
+              <button type="button" data-toggle-password="current_password" aria-label="Tampilkan password lama"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-[#9AA3B2] hover:text-[#C9A227] cursor-pointer">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            @error('current_password')
+              <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+            @enderror
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="new_password" class="block text-xs font-semibold uppercase tracking-[0.12em] text-[#A0AAB9] mb-1.5">
+                Password Baru
+              </label>
+              <div class="relative">
+                <input type="password" id="new_password" name="password" required minlength="8" autocomplete="new-password"
+                       placeholder="Minimal 8 karakter"
+                       class="w-full bg-[#161E2E] border {{ $errors->has('password') ? 'border-rose-500/60' : 'border-white/10' }} rounded-sm pl-4 pr-11 py-2.5 text-sm text-white placeholder-[#6E7889] focus:outline-none focus:border-[#C9A227]">
+                <button type="button" data-toggle-password="new_password" aria-label="Tampilkan password baru"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-[#9AA3B2] hover:text-[#C9A227] cursor-pointer">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              @error('password')
+                <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+              @enderror
+            </div>
+
+            <div>
+              <label for="new_password_confirmation" class="block text-xs font-semibold uppercase tracking-[0.12em] text-[#A0AAB9] mb-1.5">
+                Konfirmasi Password Baru
+              </label>
+              <div class="relative">
+                <input type="password" id="new_password_confirmation" name="password_confirmation" required minlength="8" autocomplete="new-password"
+                       placeholder="Ulangi password baru"
+                       class="w-full bg-[#161E2E] border border-white/10 rounded-sm pl-4 pr-11 py-2.5 text-sm text-white placeholder-[#6E7889] focus:outline-none focus:border-[#C9A227]">
+                <button type="button" data-toggle-password="new_password_confirmation" aria-label="Tampilkan konfirmasi password baru"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-[#9AA3B2] hover:text-[#C9A227] cursor-pointer">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-4 border-t border-white/10">
+            <button type="submit"
+                    class="btn-gold px-6 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer">
+              Perbarui Password
+            </button>
           </div>
         </form>
       </div>
@@ -123,4 +209,20 @@
   </div>
 
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePassword);
+        const icon = btn.querySelector('i');
+        if (!input || !icon) return;
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        icon.classList.toggle('bi-eye', !isPassword);
+        icon.classList.toggle('bi-eye-slash', isPassword);
+      });
+    });
+  });
+</script>
 @endsection

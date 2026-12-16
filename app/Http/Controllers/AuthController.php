@@ -130,6 +130,39 @@ class AuthController extends Controller
     }
 
     /**
+     * Memperbarui kata sandi pengguna yang sedang login.
+     */
+    public function updatePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => 'required|string',
+            'password'         => 'required|string|min:8|confirmed|different:current_password',
+        ], [
+            'current_password.required' => 'Password lama wajib diisi.',
+            'password.required'         => 'Password baru wajib diisi.',
+            'password.min'              => 'Password baru minimal 8 karakter.',
+            'password.confirmed'        => 'Konfirmasi password baru tidak cocok.',
+            'password.different'        => 'Password baru harus berbeda dari password lama.',
+        ]);
+
+        $user = Auth::user();
+
+        if (! Hash::check($request->current_password, $user->password)) {
+            return back()->withErrors([
+                'current_password' => 'Password lama yang Anda masukkan tidak sesuai.',
+            ]);
+        }
+
+        $user->update([
+            'password' => $request->password,
+        ]);
+
+        $request->session()->regenerate();
+
+        return back()->with('success', 'Password akun Anda berhasil diperbarui.');
+    }
+
+    /**
      * Menangani proses logout dan pembersihan session
      */
     public function logout(Request $request)

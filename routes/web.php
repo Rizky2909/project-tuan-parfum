@@ -100,6 +100,8 @@ Route::middleware(['auth'])->group(function () {
         $user->update($request->only('name', 'email'));
         return back()->with('success', 'Profil akun Anda berhasil diperbarui.');
     })->name('profil.update');
+
+    Route::put('/profil/password', [AuthController::class, 'updatePassword'])->name('profil.password');
 });
 
 // ==========================================
