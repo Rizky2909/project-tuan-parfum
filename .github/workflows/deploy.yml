@@ -1,10 +1,10 @@
-
 name: Deploy Laravel to InfinityFree
 
 on:
   push:
     branches:
       - master
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -14,24 +14,56 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Deploy to InfinityFree
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftp
-          port: 21
-          server-dir: ./
-          exclude: |
-            **/.git*
-            **/.github/**
-            **/node_modules/**
-            **/.env
-            **/.htaccess
-            database/*.sqlite
-            database/*.sqlite3
-            storage/logs/**
-            storage/framework/cache/**
-            storage/framework/sessions/**
-            storage/framework/views/**
+      - name: Install lftp and rsync
+        run: sudo apt-get update && sudo apt-get install -y lftp rsync
+
+      - name: Prepare deployment files
+        run: |
+          rm -rf /tmp/deploy_pkg
+          mkdir -p /tmp/deploy_pkg
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.git*' \
+            --exclude='.github/' \
+            --exclude='.editorconfig' \
+            --exclude='.env' \
+            --exclude='.env.example' \
+            --exclude='.htaccess' \
+            --exclude='node_modules/' \
+            --exclude='vendor/' \
+            --exclude='tests/' \
+            --exclude='database/*.sqlite' \
+            --exclude='database/*.sqlite3' \
+            --exclude='storage/logs/*' \
+            --exclude='storage/framework/cache/*' \
+            --exclude='storage/framework/sessions/*' \
+            --exclude='storage/framework/views/*' \
+            --exclude='public/images/logo-tuan-parfum.png' \
+            --exclude='WBS_Proyek_Tuan_Parfum_Sinkron_Trello.xlsx' \
+            --exclude='package.json' \
+            --exclude='package-lock.json' \
+            --exclude='phpunit.xml' \
+            --exclude='README.md' \
+            --exclude='vite.config.js' \
+            ./ /tmp/deploy_pkg/
+
+      - name: Deploy to InfinityFree via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          printf 'machine %s\nlogin %s\npassword %s\n' "$FTP_SERVER" "$FTP_USERNAME" "$FTP_PASSWORD" > ~/.netrc
+          chmod 600 ~/.netrc
+          trap 'rm -f ~/.netrc' EXIT
+
+          lftp "$FTP_SERVER" <<'EOF'
+          set ftp:ssl-allow no
+          set ftp:passive-mode yes
+          set xfer:clobber on
+          set net:timeout 30
+          set net:max-retries 3
+          set net:reconnect-interval-base 5
+          mirror -R --ignore-time --no-perms --parallel=1 --verbose /tmp/deploy_pkg/ /tuanparfum.free.je/htdocs/
+          bye
+          EOF
