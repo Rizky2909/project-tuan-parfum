@@ -40,9 +40,6 @@
             <span class="font-serif font-bold text-lg md:text-xl tracking-[0.24em] text-[#E6E9EF] uppercase leading-tight group-hover:text-white transition-colors">
               TUAN PARFUM
             </span>
-            <span class="text-[9px] tracking-[0.38em] text-[#C9A227] uppercase font-sans font-medium">
-              HAUTE PARFUMERIE
-            </span>
           </div>
         </a>
 
@@ -256,9 +253,6 @@
             <div class="flex flex-col">
               <span class="font-serif font-bold text-lg tracking-[0.24em] text-[#E6E9EF] uppercase leading-tight">
                 TUAN PARFUM
-              </span>
-              <span class="text-[9px] tracking-[0.36em] text-[#C9A227] uppercase font-sans font-medium">
-                HAUTE PARFUMERIE
               </span>
             </div>
           </div>
