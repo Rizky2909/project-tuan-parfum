@@ -278,9 +278,9 @@
         const initialLng = lngInput && lngInput.value ? parseFloat(lngInput.value) : STORE_LNG;
 
         mapInstance = window.L.map(mapEl, { zoomControl: true }).setView([initialLat, initialLng], 13);
-        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
-          attribution: '&copy; OpenStreetMap',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
         }).addTo(mapInstance);
 
         // Pin Toko Tuan Parfum
