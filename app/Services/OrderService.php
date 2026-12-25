@@ -94,6 +94,9 @@ class OrderService
 
             $metodePengiriman = $data['metode_pengiriman'];
             $metodePembayaran = $data['metode_pembayaran'];
+            $paymentChannel = $metodePembayaran === 'qris'
+                ? 'qris'
+                : ($metodePembayaran === 'cod' ? null : ($data['payment_channel'] ?? null));
 
             // Setup Snapshot Alamat & hitung ongkir berdasarkan jarak
             $address = null;
@@ -153,6 +156,7 @@ class OrderService
                 'maps_url'          => $mapsUrl,
                 'metode_pengiriman' => $metodePengiriman,
                 'metode_pembayaran' => $metodePembayaran,
+                'payment_channel'   => $paymentChannel,
                 'subtotal'          => $subtotal,
                 'ongkir'            => $ongkir,
                 'total_harga'       => $totalHarga,
@@ -174,9 +178,13 @@ class OrderService
             }
 
             // Catat log status awal
-            $keteranganAwal = ($metodePembayaran === 'cod')
-                ? 'Pesanan berhasil dibuat (Metode COD - Bayar di Tempat). Sedang disiapkan.'
-                : 'Pesanan berhasil dibuat. Menunggu bukti transfer bank.';
+            $keteranganAwal = match ($metodePembayaran) {
+                'cod'           => 'Pesanan berhasil dibuat (Metode COD - Bayar di Tempat). Sedang disiapkan.',
+                'bank_va',
+                'ewallet',
+                'qris'          => 'Pesanan berhasil dibuat. Menunggu penyelesaian pembayaran otomatis via Sandbox Gateway.',
+                default         => 'Pesanan berhasil dibuat. Menunggu bukti transfer bank.',
+            };
 
             OrderStatusLog::create([
                 'order_id'   => $order->id,
@@ -504,12 +512,7 @@ class OrderService
             }
 
             // Kembalikan stok untuk setiap item produk (Auto-Restock)
-            $order->load('items');
-            foreach ($order->items as $item) {
-                if ($item->parfum_id) {
-                    Parfum::where('id', $item->parfum_id)->increment('stok', $item->qty);
-                }
-            }
+            $this->restoreOrderStock($order);
 
             $order->update([
                 'status'       => 'dibatalkan',
@@ -527,5 +530,18 @@ class OrderService
 
             return $order;
         });
+    }
+
+    /**
+     * Kembalikan stok produk dari item pesanan.
+     */
+    public function restoreOrderStock(Order $order): void
+    {
+        $order->loadMissing('items');
+        foreach ($order->items as $item) {
+            if ($item->parfum_id) {
+                Parfum::where('id', $item->parfum_id)->increment('stok', $item->qty);
+            }
+        }
     }
 }

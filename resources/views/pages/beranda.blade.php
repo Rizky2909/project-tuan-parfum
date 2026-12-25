@@ -131,54 +131,13 @@
       @forelse($parfums ?? [] as $item)
         <div data-tp-product-card class="stagger-item group card-luxury card-interactive tp-product-card rounded-sm overflow-hidden border border-white/10 hover:border-[#C9A227] flex flex-col justify-between bg-[#101623]">
 
-          <!-- 3:4 Product Visual Container -->
-          <a href="{{ route('katalog.detail', $item->id) }}" class="relative aspect-[3/4] w-full overflow-hidden bg-[#151B28] block">
-            @if(!empty($item->foto))
-              <img src="{{ asset($item->foto) }}" alt="{{ $item->nama }}"
-                   class="w-full h-full object-cover object-center img-zoom-smooth">
-            @else
-              <!-- Minimalist Perfume Silhouette Visual Placeholder (3:4) -->
-              <div class="w-full h-full bg-[#131824] p-5 flex flex-col justify-between items-center text-center relative border-b border-white/5 group-hover:bg-[#161D2C] transition-colors">
-                <div class="w-full flex justify-between items-center text-[10px] text-[#9AA3B2] uppercase tracking-wider">
-                  <span class="px-2 py-0.5 bg-[#0A0E17] border border-white/10 text-white font-medium">
-                    {{ $item->kategori }}
-                  </span>
-                  <span>{{ $item->volume }} ml</span>
-                </div>
-
-                <!-- Bottle Graphic & Monogram -->
-                <div class="my-auto flex flex-col items-center">
-                  <svg data-tp-bottle-svg class="w-9 h-14 stroke-[#C9A227] fill-none stroke-[1.2] mb-2.5 opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
-                    <rect x="7" y="2" width="10" height="6" rx="0.5" stroke="currentColor"/>
-                    <rect x="9" y="8" width="6" height="2" stroke="currentColor"/>
-                    <rect x="3" y="10" width="18" height="25" rx="1" stroke="currentColor"/>
-                    <rect x="6" y="15" width="12" height="15" rx="0.5" stroke="currentColor" stroke-dasharray="1 1" opacity="0.6"/>
-                    <text x="12" y="24" text-anchor="middle" font-size="5" fill="#C9A227" font-family="serif" font-weight="bold">TP</text>
-                  </svg>
-                  <span class="font-serif text-sm text-white font-semibold tracking-wider block leading-tight">
-                    {{ $item->nama }}
-                  </span>
-                  <span class="text-[9px] uppercase tracking-[0.25em] text-[#C9A227] mt-1 font-sans">
-                    Tuan Parfum
-                  </span>
-                </div>
-
-                <div class="w-full text-left text-[9px]">
-                  @if($item->stok > 0)
-                    <span class="text-emerald-400 font-medium inline-flex items-center">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-soft-pulse"></span>
-                      Tersedia ({{ $item->stok }} Botol)
-                    </span>
-                  @else
-                    <span class="text-red-400 font-medium inline-flex items-center">
-                      <span class="w-1.5 h-1.5 rounded-full bg-red-400 mr-1.5"></span>
-                      Stok Habis
-                    </span>
-                  @endif
-                </div>
-              </div>
-            @endif
-          </a>
+          <!-- 3:4 Product Visual Container (Scrollable Multi-Foto) -->
+          @include('partials.product-photo-slider', [
+              'parfum'    => $item,
+              'variant'   => 'card',
+              'href'      => route('katalog.detail', $item->id),
+              'stockMode' => 'beranda',
+          ])
 
           <!-- Compact Metadata: Clean & Efficient Space -->
           <div class="p-4 flex flex-col flex-grow justify-between gap-3">

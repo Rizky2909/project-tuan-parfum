@@ -902,3 +902,12 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .tp-slide-nav-btn:active {
     transform: scale(0.95);
 }
+
+/* Galeri Multi-Foto Produk (Scroll-Snap Tanpa Scrollbar Kasar) */
+.tp-no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.tp-no-scrollbar::-webkit-scrollbar {
+    display: none;
+}

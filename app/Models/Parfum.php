@@ -28,6 +28,35 @@ class Parfum extends Model
         'stok'   => 'integer',
     ];
 
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ParfumPhoto::class)
+            ->orderByDesc('is_primary')
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    public function getGalleryPhotosAttribute(): array
+    {
+        $photos = $this->relationLoaded('photos')
+            ? $this->photos
+            : $this->photos()->get();
+
+        $paths = $photos->pluck('path')->filter()->values()->all();
+
+        if (empty($paths) && ! empty($this->foto)) {
+            return [$this->foto];
+        }
+
+        return $paths;
+    }
+
+    public function getPrimaryFotoAttribute(): ?string
+    {
+        $gallery = $this->gallery_photos;
+        return $gallery[0] ?? $this->foto;
+    }
+
     public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);

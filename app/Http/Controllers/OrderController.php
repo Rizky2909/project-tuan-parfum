@@ -4,16 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Services\PaymentGatewayService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class OrderController extends Controller
 {
     protected OrderService $orderService;
+    protected PaymentGatewayService $paymentGatewayService;
 
-    public function __construct(OrderService $orderService)
+    public function __construct(OrderService $orderService, PaymentGatewayService $paymentGatewayService)
     {
         $this->orderService = $orderService;
+        $this->paymentGatewayService = $paymentGatewayService;
     }
 
     /**
@@ -62,7 +66,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Tampilkan halaman instruksi pembayaran & upload bukti transfer
+     * Tampilkan halaman instruksi pembayaran otomatis (Sandbox Gateway) / fallback legacy.
      */
     public function showPayment($kode_order)
     {
@@ -72,7 +76,31 @@ class OrderController extends Controller
             ->where('user_id', $user->id)
             ->firstOrFail();
 
-        // Data Rekening Resmi Tuan Parfum
+        $gatewayError = null;
+
+        if ($order->isAutomaticPayment() && $order->status === 'menunggu_pembayaran') {
+            try {
+                $order = $this->paymentGatewayService->initializePayment($order);
+                if ($order->payment_provider === 'midtrans') {
+                    $order = $this->paymentGatewayService->syncMidtransStatus($order);
+                }
+            } catch (\Throwable $e) {
+                $gatewayError = $e->getMessage();
+            }
+        }
+
+        $driver = $order->payment_provider ?: $this->paymentGatewayService->resolveDriver();
+        $midtransClientKey = (string) config('services.midtrans.client_key');
+        $midtransSnapUrl = $this->paymentGatewayService->getMidtransSnapScriptUrl();
+
+        $simulatorPayloads = $driver === 'simulator' && $order->isAutomaticPayment()
+            ? [
+                'settlement' => $this->paymentGatewayService->buildSimulatorWebhookPayload($order, 'settlement'),
+                'expire'     => $this->paymentGatewayService->buildSimulatorWebhookPayload($order, 'expire'),
+            ]
+            : null;
+
+        // Data Rekening Resmi (hanya untuk pesanan legacy transfer_bank jika ada)
         $rekeningInfo = [
             'bank'       => 'Bank Central Asia (BCA)',
             'nomor'      => '0321899201',
@@ -80,7 +108,40 @@ class OrderController extends Controller
             'cabang'     => 'KCU Padang',
         ];
 
-        return view('pages.pelanggan.pembayaran', compact('order', 'rekeningInfo'));
+        return view('pages.pelanggan.pembayaran', compact(
+            'order',
+            'driver',
+            'midtransClientKey',
+            'midtransSnapUrl',
+            'simulatorPayloads',
+            'gatewayError',
+            'rekeningInfo'
+        ));
+    }
+
+    /**
+     * Cek status pembayaran otomatis secara real-time (JSON untuk polling & sinkronisasi Midtrans).
+     */
+    public function checkPaymentStatus($kode_order): JsonResponse
+    {
+        $user = Auth::user();
+        $order = Order::where('kode_order', $kode_order)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        if ($order->payment_provider === 'midtrans' && $order->status === 'menunggu_pembayaran') {
+            $order = $this->paymentGatewayService->syncMidtransStatus($order);
+        }
+
+        return response()->json([
+            'kode_order'       => $order->kode_order,
+            'status'           => $order->status,
+            'status_label'     => $order->status_label,
+            'payment_status'   => $order->payment_status,
+            'payment_provider' => $order->payment_provider,
+            'is_paid'          => $order->payment_status === 'paid' || in_array($order->status, ['diproses', 'dikirim', 'selesai'], true),
+            'redirect_url'     => route('pesanan.detail', $order->kode_order),
+        ]);
     }
 
     /**

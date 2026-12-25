@@ -27,55 +27,12 @@
     <!-- Layout 2 Kolom (Sesuai Dokumentasi 7.1) -->
     <div data-tp-detail-root class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
 
-      <!-- Kolom Kiri: Visual Showcase 3:4 Sticky -->
+      <!-- Kolom Kiri: Visual Showcase 3:4 Sticky (Galeri Multi-Foto Bisa Digulir) -->
       <div class="reveal-on-scroll lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-        <div data-tp-detail-media class="card-luxury card-interactive aspect-[3/4] w-full rounded-sm overflow-hidden bg-[#131824] relative border border-white/10 flex items-center justify-center group">
-          @if(!empty($parfum->foto))
-            <img src="{{ asset($parfum->foto) }}" alt="{{ $parfum->nama }}" data-tp-detail-zoom class="w-full h-full object-cover">
-          @else
-            <!-- Minimalist Perfume Bottle Silhouette Placeholder -->
-            <div data-tp-detail-zoom class="w-full h-full p-8 flex flex-col justify-between items-center text-center">
-              <div class="w-full flex justify-between items-center text-xs text-[#A0AAB9] uppercase tracking-wider">
-                <span class="px-2.5 py-1 bg-[#0A0E17] border border-white/10 text-white font-medium">
-                  {{ $parfum->kategori }}
-                </span>
-                <span>{{ $parfum->volume }} ml</span>
-              </div>
-
-              <div class="my-auto flex flex-col items-center">
-                <svg data-tp-bottle-svg class="w-16 h-24 stroke-[#C9A227] fill-none stroke-[1.2] mb-3 opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" viewBox="0 0 24 38">
-                  <rect x="7" y="2" width="10" height="6" rx="0.5" stroke="currentColor"/>
-                  <rect x="9" y="8" width="6" height="2" stroke="currentColor"/>
-                  <rect x="3" y="10" width="18" height="25" rx="1" stroke="currentColor"/>
-                  <rect x="6" y="15" width="12" height="15" rx="0.5" stroke="currentColor" stroke-dasharray="1 1" opacity="0.6"/>
-                  <text x="12" y="24" text-anchor="middle" font-size="5" fill="#C9A227" font-family="serif" font-weight="bold">TP</text>
-                </svg>
-                <span class="font-serif text-lg text-white font-semibold tracking-wider block">
-                  {{ $parfum->nama }}
-                </span>
-                <span class="text-[10px] uppercase tracking-[0.28em] text-[#C9A227] mt-1 font-sans">
-                  Tuan Parfum Padang
-                </span>
-              </div>
-
-              <div class="w-full text-center text-xs text-[#6E7889]">
-                Format Botol Rasio 3:4 Vertikal
-              </div>
-            </div>
-          @endif
-
-          <!-- Kategori & Volume Tag Overlay jika ada foto -->
-          @if(!empty($parfum->foto))
-            <div class="absolute top-4 left-4 right-4 flex justify-between items-center pointer-events-none">
-              <span class="px-2.5 py-1 bg-[#0A0E17]/80 backdrop-blur-sm border border-white/10 text-xs uppercase font-semibold text-white">
-                {{ $parfum->kategori }}
-              </span>
-              <span class="px-2.5 py-1 bg-[#0A0E17]/80 backdrop-blur-sm border border-white/10 text-xs uppercase font-medium text-[#A0AAB9]">
-                {{ $parfum->volume }} ml
-              </span>
-            </div>
-          @endif
-        </div>
+        @include('partials.product-photo-slider', [
+            'parfum'  => $parfum,
+            'variant' => 'detail',
+        ])
       </div>
 
       <!-- Kolom Kanan: Rincian Produk, Profil Aroma & Pemesanan -->
@@ -117,63 +74,15 @@
           </div>
         </div>
 
-        <!-- Deskripsi Produk -->
-        <div data-tp-detail-stagger class="space-y-2">
-          <h3 class="text-xs uppercase font-semibold tracking-wider text-white">Deskripsi Aroma</h3>
-          <p class="text-sm leading-relaxed text-[#A0AAB9] font-light">
-            {{ $parfum->deskripsi ?? 'Wewangian extrait berkualitas tinggi racikan Tuan Parfum dengan ketahanan aroma yang optimal untuk menemani rutinitas harian maupun momen istimewa.' }}
-          </p>
-        </div>
-
-        <!-- Piramida Karakter Aroma (3 Lapisan Berurutan dari Atas ke Bawah) -->
-        <div data-tp-notes-pyramid data-tp-custom-stagger class="card-luxury rounded-sm divide-y divide-white/10 border border-white/10 bg-[#101623] overflow-hidden">
-          <div data-tp-note-layer class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#161E2E] transition-colors group">
-            <div class="flex items-center gap-3">
-              <span class="w-1.5 h-6 bg-[#DFB942] rounded-sm shrink-0"></span>
-              <div>
-                <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-[0.18em] transition-colors">Top Notes</span>
-                <p class="text-xs text-white font-medium">Citrus / Herbal</p>
-              </div>
-            </div>
-            <p class="text-[11px] text-[#6E7889] text-right">Kesan awal segar</p>
+        <!-- Deskripsi Produk (hanya tampil jika diisi oleh admin) -->
+        @if(!empty(trim($parfum->deskripsi ?? '')))
+          <div data-tp-detail-stagger class="space-y-2">
+            <h3 class="text-xs uppercase font-semibold tracking-wider text-white">Deskripsi Aroma</h3>
+            <p class="text-sm leading-relaxed text-[#A0AAB9] font-light">
+              {{ $parfum->deskripsi }}
+            </p>
           </div>
-          <div data-tp-note-layer class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#161E2E] transition-colors group">
-            <div class="flex items-center gap-3">
-              <span class="w-1.5 h-6 bg-[#C9A227]/80 rounded-sm shrink-0"></span>
-              <div>
-                <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-[0.18em] transition-colors">Heart Notes</span>
-                <p class="text-xs text-white font-medium">Floral / Spices</p>
-              </div>
-            </div>
-            <p class="text-[11px] text-[#6E7889] text-right">Karakter inti wangi</p>
-          </div>
-          <div data-tp-note-layer class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#161E2E] transition-colors group">
-            <div class="flex items-center gap-3">
-              <span class="w-1.5 h-6 bg-[#C9A227]/50 rounded-sm shrink-0"></span>
-              <div>
-                <span class="text-[10px] uppercase font-semibold text-[#C9A227] group-hover:text-[#DFB942] block tracking-[0.18em] transition-colors">Base Notes</span>
-                <p class="text-xs text-white font-medium">Amber / Woody</p>
-              </div>
-            </div>
-            <p class="text-[11px] text-[#6E7889] text-right">Aroma jejak tahan lama</p>
-          </div>
-        </div>
-
-        <!-- Spesifikasi Detail -->
-        <div data-tp-detail-stagger class="card-luxury p-4 rounded-sm border border-white/5 bg-[#161E2E] space-y-2 text-xs">
-          <div class="flex justify-between text-[#A0AAB9]">
-            <span>Konsentrasi:</span>
-            <span class="text-white font-medium">Extrait de Parfum</span>
-          </div>
-          <div class="flex justify-between text-[#A0AAB9]">
-            <span>Daya Tahan:</span>
-            <span class="text-white font-medium">8 hingga 12 Jam</span>
-          </div>
-          <div class="flex justify-between text-[#A0AAB9]">
-            <span>Pengiriman:</span>
-            <span class="text-white font-medium">Kurir Langsung Padang & Sekitarnya</span>
-          </div>
-        </div>
+        @endif
 
         <!-- Tombol Aksi Desktop -->
         <div class="space-y-3 pt-3">

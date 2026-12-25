@@ -8,6 +8,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Kurir\PengirimanController as KurirPengirimanController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ParfumController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Models\Parfum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -16,12 +17,12 @@ use Illuminate\Support\Facades\Route;
 // 1. Halaman Publik (Katalog & Informasi)
 // ==========================================
 Route::get('/', function () {
-    $parfums = Parfum::latest()->get();
+    $parfums = Parfum::with('photos')->latest()->get();
     return view('pages.beranda', compact('parfums'));
 })->name('beranda');
 
 Route::get('/katalog', function (Request $request) {
-    $query = Parfum::query();
+    $query = Parfum::with('photos');
     if ($request->filled('q')) {
         $q = trim($request->q);
         $query->where(function ($w) use ($q) {
@@ -37,7 +38,7 @@ Route::get('/katalog', function (Request $request) {
 })->name('katalog');
 
 Route::get('/katalog/{id}', function ($id) {
-    $parfum = Parfum::findOrFail($id);
+    $parfum = Parfum::with('photos')->findOrFail($id);
     return view('pages.pelanggan.detail', compact('id', 'parfum'));
 })->name('katalog.detail');
 
@@ -72,8 +73,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
     Route::post('/checkout', [CheckoutController::class, 'process'])->name('checkout.process');
 
-    // Pembayaran & Upload Bukti Transfer
+    // Pembayaran Otomatis Sandbox & Status Polling (plus fallback upload legacy)
     Route::get('/pembayaran/{kode_order}', [OrderController::class, 'showPayment'])->name('pembayaran');
+    Route::get('/pembayaran/{kode_order}/status', [OrderController::class, 'checkPaymentStatus'])->name('pembayaran.status');
     Route::post('/pembayaran/{kode_order}/bukti', [OrderController::class, 'uploadBuktiBayar'])->name('pembayaran.upload');
 
     // Pesanan Pelanggan
@@ -143,3 +145,8 @@ Route::prefix('kurir')->name('kurir.')->middleware(['auth', 'role:kurir'])->grou
     Route::post('/pengiriman/{id}/mulai', [KurirPengirimanController::class, 'startDelivery'])->name('pengiriman.mulai');
     Route::post('/pengiriman/{id}/selesai', [KurirPengirimanController::class, 'completeDelivery'])->name('pengiriman.selesai');
 });
+
+// ==========================================
+// 6. Webhook API Payment Gateway (Tanpa Session Auth, Verifikasi Signature)
+// ==========================================
+Route::post('/api/payment/webhook', [PaymentWebhookController::class, 'handle'])->name('api.payment.webhook');
