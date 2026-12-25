@@ -180,10 +180,8 @@ class OrderService
             // Catat log status awal
             $keteranganAwal = match ($metodePembayaran) {
                 'cod'           => 'Pesanan berhasil dibuat (Metode COD - Bayar di Tempat). Sedang disiapkan.',
-                'bank_va',
-                'ewallet',
-                'qris'          => 'Pesanan berhasil dibuat. Menunggu penyelesaian pembayaran otomatis via Sandbox Gateway.',
-                default         => 'Pesanan berhasil dibuat. Menunggu bukti transfer bank.',
+                'ewallet'       => 'Pesanan berhasil dibuat. Menunggu foto bukti pembayaran E-Wallet.',
+                default         => 'Pesanan berhasil dibuat. Menunggu foto bukti transfer bank.',
             };
 
             OrderStatusLog::create([
@@ -230,7 +228,7 @@ class OrderService
         OrderStatusLog::create([
             'order_id'   => $order->id,
             'status'     => 'menunggu_verifikasi',
-            'keterangan' => 'Pelanggan mengunggah bukti pembayaran transfer bank. Menunggu verifikasi admin.',
+            'keterangan' => 'Pelanggan mengunggah foto bukti pembayaran. Menunggu verifikasi admin.',
             'changed_by' => $user->id,
             'created_at' => now(),
         ]);

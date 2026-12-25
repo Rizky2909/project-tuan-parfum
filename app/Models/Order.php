@@ -142,10 +142,10 @@ class Order extends Model
         $channelLabel = $this->payment_channel_label;
 
         return match ($this->metode_pembayaran) {
-            'bank_va'       => $channelLabel ?: 'Transfer Bank Otomatis (VA)',
-            'ewallet'       => $channelLabel ?: 'Dompet Digital',
-            'qris'          => 'QRIS Otomatis',
-            'transfer_bank' => 'Transfer Bank Manual (BCA)',
+            'bank_va'       => $channelLabel ?: 'Transfer Bank (VA)',
+            'ewallet'       => $channelLabel ? 'E-Wallet (' . $channelLabel . ')' : 'Dompet Digital (E-Wallet)',
+            'qris'          => 'QRIS',
+            'transfer_bank' => $channelLabel ? 'Transfer ' . $channelLabel : 'Transfer Bank Manual (BCA)',
             'cod'           => 'Bayar di Tempat (COD)',
             default         => strtoupper(str_replace('_', ' ', $this->metode_pembayaran)),
         };
@@ -154,6 +154,10 @@ class Order extends Model
     public function getPaymentChannelLabelAttribute(): ?string
     {
         return match ($this->payment_channel) {
+            'bca'        => 'Bank Central Asia (BCA)',
+            'bni'        => 'Bank Negara Indonesia (BNI)',
+            'bri'        => 'Bank Rakyat Indonesia (BRI)',
+            'mandiri'    => 'Bank Mandiri',
             'bca_va'     => 'BCA Virtual Account',
             'bni_va'     => 'BNI Virtual Account',
             'bri_va'     => 'BRI Virtual Account',
@@ -169,7 +173,7 @@ class Order extends Model
 
     public function isAutomaticPayment(): bool
     {
-        return in_array($this->metode_pembayaran, ['bank_va', 'ewallet', 'qris'], true);
+        return false;
     }
 
     // State Guards
@@ -180,17 +184,13 @@ class Order extends Model
 
     public function canPayOnline(): bool
     {
-        return $this->status === 'menunggu_pembayaran' && $this->isAutomaticPayment();
+        return false;
     }
 
     public function canUploadBuktiBayar(): bool
     {
-        if ($this->isAutomaticPayment()) {
-            return $this->status === 'menunggu_pembayaran';
-        }
-
         return in_array($this->status, ['menunggu_pembayaran', 'menunggu_verifikasi'], true)
-            && $this->metode_pembayaran === 'transfer_bank';
+            && $this->metode_pembayaran !== 'cod';
     }
 
     public function canBeConfirmedReceived(): bool

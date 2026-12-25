@@ -66,7 +66,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Tampilkan halaman instruksi pembayaran otomatis (Sandbox Gateway) / fallback legacy.
+     * Tampilkan halaman instruksi pembayaran & form unggah bukti transfer/e-wallet.
      */
     public function showPayment($kode_order)
     {
@@ -76,47 +76,88 @@ class OrderController extends Controller
             ->where('user_id', $user->id)
             ->firstOrFail();
 
-        $gatewayError = null;
-
-        if ($order->isAutomaticPayment() && $order->status === 'menunggu_pembayaran') {
-            try {
-                $order = $this->paymentGatewayService->initializePayment($order);
-                if ($order->payment_provider === 'midtrans') {
-                    $order = $this->paymentGatewayService->syncMidtransStatus($order);
-                }
-            } catch (\Throwable $e) {
-                $gatewayError = $e->getMessage();
-            }
-        }
-
-        $driver = $order->payment_provider ?: $this->paymentGatewayService->resolveDriver();
-        $midtransClientKey = (string) config('services.midtrans.client_key');
-        $midtransSnapUrl = $this->paymentGatewayService->getMidtransSnapScriptUrl();
-
-        $simulatorPayloads = $driver === 'simulator' && $order->isAutomaticPayment()
-            ? [
-                'settlement' => $this->paymentGatewayService->buildSimulatorWebhookPayload($order, 'settlement'),
-                'expire'     => $this->paymentGatewayService->buildSimulatorWebhookPayload($order, 'expire'),
-            ]
-            : null;
-
-        // Data Rekening Resmi (hanya untuk pesanan legacy transfer_bank jika ada)
-        $rekeningInfo = [
-            'bank'       => 'Bank Central Asia (BCA)',
-            'nomor'      => '0321899201',
-            'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-            'cabang'     => 'KCU Padang',
+        $destinations = [
+            'bca' => [
+                'type'       => 'bank',
+                'channel'    => 'Bank Central Asia (BCA)',
+                'label'      => 'Nomor Rekening Resmi',
+                'nomor'      => '0321899201',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'ATM, BCA Mobile, atau KlikBCA',
+            ],
+            'bni' => [
+                'type'       => 'bank',
+                'channel'    => 'Bank Negara Indonesia (BNI)',
+                'label'      => 'Nomor Rekening Resmi',
+                'nomor'      => '0884129901',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'ATM, BNI Mobile Banking, atau Internet Banking',
+            ],
+            'bri' => [
+                'type'       => 'bank',
+                'channel'    => 'Bank Rakyat Indonesia (BRI)',
+                'label'      => 'Nomor Rekening Resmi',
+                'nomor'      => '005801029384501',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'ATM, BRImo, atau Internet Banking BRI',
+            ],
+            'mandiri' => [
+                'type'       => 'bank',
+                'channel'    => 'Bank Mandiri',
+                'label'      => 'Nomor Rekening Resmi',
+                'nomor'      => '1110018293045',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'ATM, Livin\' by Mandiri, atau Internet Banking',
+            ],
+            'dana' => [
+                'type'       => 'ewallet',
+                'channel'    => 'DANA',
+                'label'      => 'Nomor Tujuan DANA',
+                'nomor'      => '081234567890',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'Aplikasi DANA (Kirim Uang)',
+            ],
+            'ovo' => [
+                'type'       => 'ewallet',
+                'channel'    => 'OVO',
+                'label'      => 'Nomor Tujuan OVO',
+                'nomor'      => '081234567890',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'Aplikasi OVO (Transfer ke Sesama OVO)',
+            ],
+            'gopay' => [
+                'type'       => 'ewallet',
+                'channel'    => 'GoPay',
+                'label'      => 'Nomor Tujuan GoPay',
+                'nomor'      => '081234567890',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'Aplikasi Gojek / GoPay',
+            ],
+            'shopeepay' => [
+                'type'       => 'ewallet',
+                'channel'    => 'ShopeePay',
+                'label'      => 'Nomor Tujuan ShopeePay',
+                'nomor'      => '081234567890',
+                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
+                'keterangan' => 'Aplikasi Shopee / ShopeePay',
+            ],
         ];
 
-        return view('pages.pelanggan.pembayaran', compact(
-            'order',
-            'driver',
-            'midtransClientKey',
-            'midtransSnapUrl',
-            'simulatorPayloads',
-            'gatewayError',
-            'rekeningInfo'
-        ));
+        $channelKey = match ($order->payment_channel) {
+            'bca_va'     => 'bca',
+            'bni_va'     => 'bni',
+            'bri_va'     => 'bri',
+            'mandiri_va' => 'mandiri',
+            default      => $order->payment_channel,
+        };
+
+        if (! isset($destinations[$channelKey])) {
+            $channelKey = $order->metode_pembayaran === 'ewallet' ? 'dana' : 'bca';
+        }
+
+        $paymentInfo = $destinations[$channelKey];
+
+        return view('pages.pelanggan.pembayaran', compact('order', 'paymentInfo'));
     }
 
     /**
