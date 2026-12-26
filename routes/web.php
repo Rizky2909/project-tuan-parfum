@@ -76,6 +76,7 @@ Route::middleware(['auth'])->group(function () {
     // Pembayaran Otomatis Sandbox & Status Polling (plus fallback upload legacy)
     Route::get('/pembayaran/{kode_order}', [OrderController::class, 'showPayment'])->name('pembayaran');
     Route::get('/pembayaran/{kode_order}/status', [OrderController::class, 'checkPaymentStatus'])->name('pembayaran.status');
+    Route::post('/pembayaran/{kode_order}/kembali', [OrderController::class, 'backToCheckout'])->name('pembayaran.kembali');
     Route::post('/pembayaran/{kode_order}/bukti', [OrderController::class, 'uploadBuktiBayar'])->name('pembayaran.upload');
 
     // Pesanan Pelanggan

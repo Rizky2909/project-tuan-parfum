@@ -23,9 +23,15 @@
     </div>
   </div>
 
-  <div class="reveal-on-scroll border-b border-white/10 pb-4">
-    <h1 class="font-serif text-3xl font-bold text-white tracking-wide">Penyelesaian Pesanan</h1>
-    <p class="text-xs text-[#A0AAB9] uppercase tracking-[0.14em] mt-1">Konfirmasi alamat, opsi pengiriman, dan metode pembayaran Anda</p>
+  <div class="reveal-on-scroll flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+    <div>
+      <h1 class="font-serif text-3xl font-bold text-white tracking-wide">Penyelesaian Pesanan</h1>
+      <p class="text-xs text-[#A0AAB9] uppercase tracking-[0.14em] mt-1">Konfirmasi alamat, opsi pengiriman, dan metode pembayaran Anda</p>
+    </div>
+    <a href="{{ route('keranjang') }}"
+       class="btn-gold px-4 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0">
+      <i class="bi bi-arrow-left"></i> Kembali
+    </a>
   </div>
 
   @if($errors->any())
@@ -168,7 +174,7 @@
           <span>Lokasi Pengambilan: Toko Fisik Tuan Parfum</span>
         </div>
         <p class="text-xs text-[#E6E9EF] leading-relaxed">
-          Jl. Raya Sungai Bangek, RT 02 / RW 05, Kelurahan Balai Gadang, Kecamatan Koto Tangah, Kota Padang, Sumatera Barat 25175.
+          Sungai Bangek, Balai Gadang, Kec. Koto Tangah, Kota Padang, Sumatera Barat
         </p>
         <p class="text-[11px] text-[#A0AAB9]">
           * Jam Operasional: Setiap hari 09:00 – 21:00 WIB. Tunjukkan kode order kepada staf kami saat pengambilan.
@@ -188,69 +194,40 @@
         </div>
 
         @php
-          $oldMethod = old('metode_pembayaran', 'transfer_bank');
-          $oldChannel = old('payment_channel', $oldMethod === 'ewallet' ? 'dana' : 'bca');
+          $rawOldMethod = old('metode_pembayaran', 'ewallet');
+          $oldMethod = in_array($rawOldMethod, ['ewallet', 'cod'], true) ? $rawOldMethod : 'ewallet';
+          $oldChannel = $oldMethod === 'ewallet' ? 'dana' : '';
         @endphp
         <input type="hidden" name="payment_channel" id="payment_channel_input" value="{{ $oldChannel }}">
 
         <div class="space-y-3" id="payment-methods-group">
-          <!-- 1. Transfer Bank Manual (BCA, BNI, BRI, Mandiri) -->
-          <div class="payment-option-card rounded-sm bg-[#151B2C] border {{ $oldMethod === 'transfer_bank' ? 'border-2 border-[#C9A227]' : 'border border-white/10' }} transition-colors" data-method-card="transfer_bank">
-            <label class="flex items-start gap-3 p-4 cursor-pointer">
-              <input type="radio" name="metode_pembayaran" value="transfer_bank" {{ $oldMethod === 'transfer_bank' ? 'checked' : '' }}
-                     onchange="selectPaymentMethod('transfer_bank')" class="accent-[#C9A227] mt-1 w-4 h-4">
-              <div class="flex-1">
-                <span class="text-sm font-bold text-white block">Transfer Bank (BCA, BNI, BRI, Mandiri)</span>
-                <p class="text-xs text-[#A0AAB9] mt-0.5">
-                  Pilih bank tujuan, transfer ke rekening resmi Tuan Parfum, lalu unggah foto bukti transfer untuk diverifikasi Admin.
-                </p>
-              </div>
-            </label>
-            <div class="px-4 pb-4 pt-1 pl-11 {{ $oldMethod === 'transfer_bank' ? '' : 'hidden' }}" data-channel-panel="transfer_bank">
-              <span class="text-[10px] uppercase tracking-wider text-[#9AA3B2] block mb-2">Pilih Bank Tujuan:</span>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                @foreach(['bca' => 'BCA', 'bni' => 'BNI', 'bri' => 'BRI', 'mandiri' => 'Mandiri'] as $chKey => $chLabel)
-                  <button type="button"
-                          data-channel-btn="{{ $chKey }}"
-                          data-parent-method="transfer_bank"
-                          onclick="selectPaymentChannel('transfer_bank', '{{ $chKey }}')"
-                          class="px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer {{ $oldMethod === 'transfer_bank' && $oldChannel === $chKey ? 'bg-[#C9A227] text-[#0A0E17] border-[#C9A227]' : 'bg-[#0A0E17] text-[#E6E9EF] border-white/15 hover:border-[#C9A227]/60' }}">
-                    {{ $chLabel }}
-                  </button>
-                @endforeach
-              </div>
-            </div>
-          </div>
-
-          <!-- 2. Dompet Digital / E-Wallet (DANA, OVO, GoPay, ShopeePay) -->
+          <!-- 1. Dompet Digital / E-Wallet (Hanya DANA) -->
           <div class="payment-option-card rounded-sm bg-[#151B2C] border {{ $oldMethod === 'ewallet' ? 'border-2 border-[#C9A227]' : 'border border-white/10' }} transition-colors" data-method-card="ewallet">
             <label class="flex items-start gap-3 p-4 cursor-pointer">
               <input type="radio" name="metode_pembayaran" value="ewallet" {{ $oldMethod === 'ewallet' ? 'checked' : '' }}
                      onchange="selectPaymentMethod('ewallet')" class="accent-[#C9A227] mt-1 w-4 h-4">
               <div class="flex-1">
-                <span class="text-sm font-bold text-white block">E-Wallet (DANA, OVO, GoPay, ShopeePay)</span>
+                <span class="text-sm font-bold text-white block">E-Wallet (DANA)</span>
                 <p class="text-xs text-[#A0AAB9] mt-0.5">
-                  Pilih dompet digital, kirim sesuai nominal ke nomor tujuan Tuan Parfum, lalu unggah screenshot bukti pembayaran.
+                  Kirim sesuai nominal ke nomor DANA resmi Tuan Parfum, lalu unggah screenshot bukti pembayaran untuk diverifikasi Admin.
                 </p>
               </div>
             </label>
             <div class="px-4 pb-4 pt-1 pl-11 {{ $oldMethod === 'ewallet' ? '' : 'hidden' }}" data-channel-panel="ewallet">
-              <span class="text-[10px] uppercase tracking-wider text-[#9AA3B2] block mb-2">Pilih E-Wallet Tujuan:</span>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                @foreach(['dana' => 'DANA', 'ovo' => 'OVO', 'gopay' => 'GoPay', 'shopeepay' => 'ShopeePay'] as $chKey => $chLabel)
-                  <button type="button"
-                          data-channel-btn="{{ $chKey }}"
-                          data-parent-method="ewallet"
-                          onclick="selectPaymentChannel('ewallet', '{{ $chKey }}')"
-                          class="px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer {{ $oldMethod === 'ewallet' && $oldChannel === $chKey ? 'bg-[#C9A227] text-[#0A0E17] border-[#C9A227]' : 'bg-[#0A0E17] text-[#E6E9EF] border-white/15 hover:border-[#C9A227]/60' }}">
-                    {{ $chLabel }}
-                  </button>
-                @endforeach
+              <div class="p-3.5 rounded-sm bg-[#0A0E17] border border-[#C9A227]/30 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                  <span class="text-[10px] uppercase tracking-wider text-[#9AA3B2] block">Nomor Tujuan DANA</span>
+                  <span class="text-sm font-mono font-bold text-white tracking-wider">089512934970</span>
+                  <span class="text-xs text-[#A0AAB9] block">a.n. <strong class="text-white">Rivel Rinaldo</strong></span>
+                </div>
+                <span class="px-3 py-1.5 rounded-sm text-xs font-semibold border bg-[#C9A227] text-[#0A0E17] border-[#C9A227]">
+                  DANA
+                </span>
               </div>
             </div>
           </div>
 
-          <!-- 3. Bayar di Tempat (COD) -->
+          <!-- 2. Bayar di Tempat (COD) -->
           <label class="payment-option-card flex items-start gap-3 p-4 rounded-sm bg-[#151B2C] border {{ $oldMethod === 'cod' ? 'border-2 border-[#C9A227]' : 'border border-white/10' }} cursor-pointer hover:border-white/30 transition-colors"
                  data-method-card="cod">
             <input type="radio" name="metode_pembayaran" value="cod" {{ $oldMethod === 'cod' ? 'checked' : '' }}
@@ -481,26 +458,6 @@
     btn.innerHTML = '<span class="animate-spin inline-block mr-2">⟳</span> Memproses Pesanan...';
   });
 
-  const DEFAULT_CHANNELS = {
-    transfer_bank: 'bca',
-    ewallet: 'dana',
-    cod: '',
-  };
-
-  function selectPaymentChannel(method, channel) {
-    const channelInput = document.getElementById('payment_channel_input');
-    if (channelInput) {
-      channelInput.value = channel;
-    }
-
-    document.querySelectorAll('[data-channel-btn]').forEach((btn) => {
-      const active = btn.dataset.parentMethod === method && btn.dataset.channelBtn === channel;
-      btn.className = active
-        ? 'px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer bg-[#C9A227] text-[#0A0E17] border-[#C9A227]'
-        : 'px-3 py-2 rounded-sm text-xs font-semibold border transition-colors cursor-pointer bg-[#0A0E17] text-[#E6E9EF] border-white/15 hover:border-[#C9A227]/60';
-    });
-  }
-
   function selectPaymentMethod(method) {
     document.querySelectorAll('[data-method-card]').forEach((card) => {
       const isSelected = card.dataset.methodCard === method;
@@ -514,15 +471,8 @@
     });
 
     const channelInput = document.getElementById('payment_channel_input');
-    const currentChannel = channelInput ? channelInput.value : '';
-    const validForMethod = Array.from(document.querySelectorAll(`[data-parent-method="${method}"]`))
-      .map((b) => b.dataset.channelBtn);
-
-    if (method === 'transfer_bank' || method === 'ewallet') {
-      const nextChannel = validForMethod.includes(currentChannel) ? currentChannel : DEFAULT_CHANNELS[method];
-      selectPaymentChannel(method, nextChannel);
-    } else if (channelInput) {
-      channelInput.value = '';
+    if (channelInput) {
+      channelInput.value = method === 'ewallet' ? 'dana' : '';
     }
   }
 

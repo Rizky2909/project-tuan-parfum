@@ -78,7 +78,7 @@
           @else
             <div class="p-2.5 rounded-sm bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs text-emerald-300">
               <span>Status Pembayaran:</span>
-              <span class="font-bold">LUNAS (Transfer Bank)</span>
+              <span class="font-bold">LUNAS ({{ $order->metode_pembayaran === 'ewallet' ? 'E-Wallet DANA' : $order->metode_pembayaran_label }})</span>
             </div>
           @endif
 

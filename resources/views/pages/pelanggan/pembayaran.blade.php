@@ -24,21 +24,33 @@
   </div>
 
   <!-- Header & Status -->
-  <div class="reveal-on-scroll flex flex-wrap justify-between items-center gap-4 border-b border-white/10 pb-4">
+  <div class="reveal-on-scroll flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
     <div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white tracking-wide">
           Instruksi Pembayaran
         </h1>
         <span class="font-mono text-sm text-[#C9A227] font-semibold">#{{ $order->kode_order }}</span>
+        <x-order-status-badge :status="$order->status" />
       </div>
       <p class="text-xs text-[#A0AAB9] uppercase tracking-[0.14em] mt-1">
         Selesaikan pembayaran ke {{ $paymentInfo['channel'] }} dan unggah foto bukti pembayaran Anda
       </p>
     </div>
-    <div>
-      <x-order-status-badge :status="$order->status" />
-    </div>
+    @if($order->status === 'menunggu_pembayaran' && !$order->bukti_bayar)
+      <form action="{{ route('pembayaran.kembali', $order->kode_order) }}" method="POST" class="m-0 self-start sm:self-auto shrink-0">
+        @csrf
+        <button type="submit"
+                class="btn-gold px-4 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer">
+          <i class="bi bi-arrow-left"></i> Kembali
+        </button>
+      </form>
+    @else
+      <a href="{{ route('pesanan.detail', $order->kode_order) }}"
+         class="btn-gold px-4 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0">
+        <i class="bi bi-arrow-left"></i> Kembali
+      </a>
+    @endif
   </div>
 
   <!-- Banner Catatan Penolakan Admin (Jika Sebelumnya Ditolak) -->
@@ -46,12 +58,12 @@
     <div class="reveal-on-scroll p-4 rounded-sm bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-3">
       <i class="bi bi-exclamation-triangle-fill text-rose-400 text-base mt-0.5"></i>
       <div class="space-y-1">
-        <span class="font-bold uppercase tracking-wider block">Bukti Transfer Sebelumnya Perlu Diperbaiki</span>
+        <span class="font-bold uppercase tracking-wider block">Bukti Pembayaran Sebelumnya Perlu Diperbaiki</span>
         <p class="leading-relaxed">
           Catatan Admin: <strong>"{{ $order->catatan_admin }}"</strong>
         </p>
         <p class="text-[11px] text-rose-300/80">
-          Silakan unggah kembali bukti transfer bank yang jelas dan sesuai nominal di bawah ini.
+          Silakan unggah kembali bukti pembayaran DANA yang jelas dan sesuai nominal di bawah ini.
         </p>
       </div>
     </div>
@@ -69,7 +81,7 @@
         <!-- Total Tagihan dengan Tombol Salin Nominal -->
         <div class="p-4 rounded-sm bg-[#151B2C] border border-[#C9A227]/30 flex items-center justify-between">
           <div>
-            <span class="text-[11px] uppercase tracking-wider text-[#9AA3B2] block">Total Nominal Transfer:</span>
+            <span class="text-[11px] uppercase tracking-wider text-[#9AA3B2] block">Total Nominal Pembayaran:</span>
             <span id="nominal-text" class="text-2xl sm:text-3xl font-bold text-[#C9A227] font-mono tabular-nums">
               {{ $order->total_harga_rupiah }}
             </span>
@@ -126,7 +138,7 @@
     <div class="lg:col-span-6 space-y-6 reveal-on-scroll">
       <div class="card-luxury p-6 sm:p-8 space-y-6 rounded-sm bg-[#101623] border border-white/10">
         <h2 class="font-serif text-xl font-bold text-white tracking-wide border-b border-white/10 pb-3">
-          Konfirmasi Bukti Transfer
+          Konfirmasi Bukti Pembayaran
         </h2>
 
         @if($order->status === 'menunggu_verifikasi' && $order->bukti_bayar)
@@ -136,7 +148,7 @@
               <i class="bi bi-hourglass-split"></i>
             </div>
             <div class="space-y-1">
-              <h3 class="font-serif font-bold text-white text-base">Bukti Transfer Sedang Diverifikasi</h3>
+              <h3 class="font-serif font-bold text-white text-base">Bukti Pembayaran Sedang Diverifikasi</h3>
               <p class="text-xs text-[#A0AAB9] leading-relaxed max-w-sm mx-auto">
                 Bukti pembayaran Anda telah diterima pada {{ $order->dibayar_at ? $order->dibayar_at->format('d M Y, H:i') : '' }} WIB. Admin Tuan Parfum sedang memverifikasi dana Anda.
               </p>
@@ -199,7 +211,7 @@
             <!-- Upload Area & Live Preview -->
             <div>
               <label class="block text-xs font-semibold uppercase tracking-[0.12em] text-[#A0AAB9] mb-2">
-                Foto / Screenshot Bukti Transfer
+                Foto / Screenshot Bukti Pembayaran
               </label>
 
               <div id="drop-area" class="border-2 border-dashed border-white/15 hover:border-[#C9A227] rounded-sm p-6 text-center cursor-pointer transition-colors bg-[#151B2C] relative"
@@ -212,7 +224,7 @@
 
                 <div id="placeholder-container" class="space-y-2">
                   <i class="bi bi-cloud-arrow-up text-3xl text-[#C9A227]"></i>
-                  <p class="text-xs text-white font-medium">Klik untuk memilih file gambar bukti transfer</p>
+                  <p class="text-xs text-white font-medium">Klik untuk memilih file gambar bukti pembayaran</p>
                   <p class="text-[11px] text-[#9AA3B2]">Format: JPG, PNG, atau WEBP (Maksimal 2 MB)</p>
                 </div>
               </div>

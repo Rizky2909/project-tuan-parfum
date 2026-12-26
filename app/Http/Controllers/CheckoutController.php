@@ -80,7 +80,7 @@ class CheckoutController extends Controller
     {
         $request->validate([
             'metode_pengiriman' => 'required|in:kurir_toko,ambil_di_toko',
-            'metode_pembayaran' => 'required|in:transfer_bank,ewallet,cod',
+            'metode_pembayaran' => 'required|in:ewallet,cod',
             'payment_channel'   => 'nullable|string|max:30',
             'address_id'        => 'required_if:metode_pengiriman,kurir_toko',
             'catatan_pembeli'   => 'nullable|string|max:500',
@@ -88,22 +88,16 @@ class CheckoutController extends Controller
         ], [
             'metode_pengiriman.required' => 'Pilih salah satu metode pengiriman.',
             'metode_pembayaran.required' => 'Pilih metode pembayaran.',
+            'metode_pembayaran.in'       => 'Metode pembayaran hanya tersedia E-Wallet (DANA) dan COD.',
             'address_id.required_if'     => 'Pilih atau tambahkan alamat pengiriman untuk Kurir Toko.',
         ]);
 
-        if ($request->metode_pembayaran === 'transfer_bank') {
+        if ($request->metode_pembayaran === 'ewallet') {
             $request->validate([
-                'payment_channel' => 'required|in:bca,bni,bri,mandiri',
+                'payment_channel' => 'required|in:dana',
             ], [
-                'payment_channel.required' => 'Pilih bank tujuan transfer.',
-                'payment_channel.in'       => 'Pilihan bank tidak valid.',
-            ]);
-        } elseif ($request->metode_pembayaran === 'ewallet') {
-            $request->validate([
-                'payment_channel' => 'required|in:dana,ovo,gopay,shopeepay',
-            ], [
-                'payment_channel.required' => 'Pilih dompet digital (E-Wallet) tujuan.',
-                'payment_channel.in'       => 'Pilihan E-Wallet tidak valid.',
+                'payment_channel.required' => 'Pilih dompet digital (DANA) tujuan.',
+                'payment_channel.in'       => 'Pilihan E-Wallet hanya tersedia DANA.',
             ]);
         }
 

@@ -292,11 +292,14 @@
           <ul class="space-y-2.5 text-sm font-light">
             <li class="flex items-start gap-2.5">
               <i class="bi bi-geo-alt text-[#C9A227] mt-0.5"></i>
-              <span>Sungai Bangek, Kota Padang, Sumatera Barat</span>
+              <span>Sungai Bangek, Balai Gadang, Kec. Koto Tangah, Kota Padang, Sumatera Barat</span>
             </li>
             <li class="flex items-start gap-2.5">
               <i class="bi bi-whatsapp text-[#C9A227] mt-0.5"></i>
-              <span>+62 812-3456-7890</span>
+              <a href="https://wa.me/6289512934970?text=Halo%20Tuan%20Parfum,%20saya%20mau%20tanya%20produk%20parfum"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="tp-footer-link hover:text-white transition-colors">089512934970</a>
             </li>
             <li class="flex items-start gap-2.5">
               <i class="bi bi-envelope text-[#C9A227] mt-0.5"></i>

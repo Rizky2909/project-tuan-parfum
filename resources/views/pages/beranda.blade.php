@@ -247,7 +247,7 @@
       </p>
     </div>
     <div>
-      <a href="https://wa.me/6281234567890?text=Halo%20Tuan%20Parfum,%20saya%20mau%20tanya%20produk%20parfum"
+      <a href="https://wa.me/6289512934970?text=Halo%20Tuan%20Parfum,%20saya%20mau%20tanya%20produk%20parfum"
          target="_blank"
          rel="noopener noreferrer"
          class="btn-gold px-6 py-2.5 rounded-sm text-xs font-semibold whitespace-nowrap inline-flex items-center gap-2">

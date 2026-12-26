@@ -35,7 +35,7 @@
            alt="Logo Tuan Parfum"
            class="w-14 h-14 mx-auto mb-2 rounded-sm object-cover border border-black/20">
       <h2 class="text-lg font-bold uppercase tracking-widest font-serif">TUAN PARFUM</h2>
-      <p class="text-[10px]">Jl. Raya Sungai Bangek, Balai Gadang, Koto Tangah, Padang</p>
+      <p class="text-[10px]">Sungai Bangek, Balai Gadang, Kec. Koto Tangah, Kota Padang, Sumatera Barat</p>
       <p class="text-[10px] font-mono">No. Pesanan: #{{ $order->kode_order }} | {{ $order->created_at->format('d/m/Y H:i') }}</p>
     </div>
 
@@ -357,7 +357,7 @@
                 </div>
               </div>
             @else
-              <p class="text-amber-300">Pelanggan belum mengunggah bukti transfer bank.</p>
+              <p class="text-amber-300">Pelanggan belum mengunggah bukti pembayaran.</p>
             @endif
           </div>
         @endif

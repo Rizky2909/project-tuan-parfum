@@ -94,16 +94,14 @@ class OrderService
 
             $metodePengiriman = $data['metode_pengiriman'];
             $metodePembayaran = $data['metode_pembayaran'];
-            $paymentChannel = $metodePembayaran === 'qris'
-                ? 'qris'
-                : ($metodePembayaran === 'cod' ? null : ($data['payment_channel'] ?? null));
+            $paymentChannel = $metodePembayaran === 'ewallet' ? 'dana' : null;
 
             // Setup Snapshot Alamat & hitung ongkir berdasarkan jarak
             $address = null;
             if ($metodePengiriman === 'ambil_di_toko') {
                 $penerimaNama = $user->name;
                 $penerimaHp = $data['no_hp'] ?? ($user->defaultAddress()?->no_hp ?? '-');
-                $alamatPengiriman = 'Toko Fisik Tuan Parfum, Jl. Raya Sungai Bangek, RT 02 / RW 05, Kelurahan Balai Gadang, Koto Tangah, Kota Padang';
+                $alamatPengiriman = 'Toko Fisik Tuan Parfum, Sungai Bangek, Balai Gadang, Kec. Koto Tangah, Kota Padang, Sumatera Barat';
                 $kecamatan = 'Koto Tangah';
                 $kota = 'Padang';
                 $patokan = 'Depan Kampus / Pusat Toko Tuan Parfum';
@@ -136,7 +134,7 @@ class OrderService
             $totalHarga = $subtotal + $ongkir;
 
             // Tentukan status awal
-            // COD langsung diproses, Transfer Bank menunggu bukti pembayaran
+            // COD langsung diproses, E-Wallet (DANA) menunggu bukti pembayaran
             $initialStatus = ($metodePembayaran === 'cod')
                 ? 'diproses'
                 : 'menunggu_pembayaran';
@@ -179,9 +177,9 @@ class OrderService
 
             // Catat log status awal
             $keteranganAwal = match ($metodePembayaran) {
-                'cod'           => 'Pesanan berhasil dibuat (Metode COD - Bayar di Tempat). Sedang disiapkan.',
-                'ewallet'       => 'Pesanan berhasil dibuat. Menunggu foto bukti pembayaran E-Wallet.',
-                default         => 'Pesanan berhasil dibuat. Menunggu foto bukti transfer bank.',
+                'cod'     => 'Pesanan berhasil dibuat (Metode COD - Bayar di Tempat). Sedang disiapkan.',
+                'ewallet' => 'Pesanan berhasil dibuat. Menunggu foto bukti pembayaran E-Wallet DANA.',
+                default   => 'Pesanan berhasil dibuat. Menunggu foto bukti pembayaran.',
             };
 
             OrderStatusLog::create([
@@ -527,6 +525,58 @@ class OrderService
             ]);
 
             return $order;
+        });
+    }
+
+    /**
+     * Kembalikan pesanan yang belum dibayar (tanpa bukti bayar) ke keranjang belanja
+     * agar pelanggan dapat kembali ke tahap checkout (Tahap 2).
+     */
+    public function returnUnpaidOrderToCart(Order $order, User $user): void
+    {
+        DB::transaction(function () use ($order, $user) {
+            $lockedOrder = Order::with('items')
+                ->where('id', $order->id)
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedOrder->status !== 'menunggu_pembayaran' || !empty($lockedOrder->bukti_bayar)) {
+                throw new \Exception('Pesanan ini tidak dapat dikembalikan ke tahap checkout.');
+            }
+
+            foreach ($lockedOrder->items as $item) {
+                if (!$item->parfum_id) {
+                    continue;
+                }
+
+                $parfum = Parfum::where('id', $item->parfum_id)->lockForUpdate()->first();
+                if (!$parfum) {
+                    continue;
+                }
+
+                $parfum->increment('stok', $item->qty);
+                $parfum->refresh();
+
+                $cartItem = CartItem::where('user_id', $user->id)
+                    ->where('parfum_id', $parfum->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($cartItem) {
+                    $cartItem->update([
+                        'qty' => min($parfum->stok, $cartItem->qty + $item->qty),
+                    ]);
+                } else {
+                    CartItem::create([
+                        'user_id'   => $user->id,
+                        'parfum_id' => $parfum->id,
+                        'qty'       => min($parfum->stok, $item->qty),
+                    ]);
+                }
+            }
+
+            $lockedOrder->delete();
         });
     }
 

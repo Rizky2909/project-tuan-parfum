@@ -66,7 +66,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Tampilkan halaman instruksi pembayaran & form unggah bukti transfer/e-wallet.
+     * Tampilkan halaman instruksi pembayaran & form unggah bukti pembayaran E-Wallet DANA.
      */
     public function showPayment($kode_order)
     {
@@ -76,86 +76,14 @@ class OrderController extends Controller
             ->where('user_id', $user->id)
             ->firstOrFail();
 
-        $destinations = [
-            'bca' => [
-                'type'       => 'bank',
-                'channel'    => 'Bank Central Asia (BCA)',
-                'label'      => 'Nomor Rekening Resmi',
-                'nomor'      => '0321899201',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'ATM, BCA Mobile, atau KlikBCA',
-            ],
-            'bni' => [
-                'type'       => 'bank',
-                'channel'    => 'Bank Negara Indonesia (BNI)',
-                'label'      => 'Nomor Rekening Resmi',
-                'nomor'      => '0884129901',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'ATM, BNI Mobile Banking, atau Internet Banking',
-            ],
-            'bri' => [
-                'type'       => 'bank',
-                'channel'    => 'Bank Rakyat Indonesia (BRI)',
-                'label'      => 'Nomor Rekening Resmi',
-                'nomor'      => '005801029384501',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'ATM, BRImo, atau Internet Banking BRI',
-            ],
-            'mandiri' => [
-                'type'       => 'bank',
-                'channel'    => 'Bank Mandiri',
-                'label'      => 'Nomor Rekening Resmi',
-                'nomor'      => '1110018293045',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'ATM, Livin\' by Mandiri, atau Internet Banking',
-            ],
-            'dana' => [
-                'type'       => 'ewallet',
-                'channel'    => 'DANA',
-                'label'      => 'Nomor Tujuan DANA',
-                'nomor'      => '081234567890',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'Aplikasi DANA (Kirim Uang)',
-            ],
-            'ovo' => [
-                'type'       => 'ewallet',
-                'channel'    => 'OVO',
-                'label'      => 'Nomor Tujuan OVO',
-                'nomor'      => '081234567890',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'Aplikasi OVO (Transfer ke Sesama OVO)',
-            ],
-            'gopay' => [
-                'type'       => 'ewallet',
-                'channel'    => 'GoPay',
-                'label'      => 'Nomor Tujuan GoPay',
-                'nomor'      => '081234567890',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'Aplikasi Gojek / GoPay',
-            ],
-            'shopeepay' => [
-                'type'       => 'ewallet',
-                'channel'    => 'ShopeePay',
-                'label'      => 'Nomor Tujuan ShopeePay',
-                'nomor'      => '081234567890',
-                'atas_nama'  => 'Tuan Parfum Official (M. Ihsan)',
-                'keterangan' => 'Aplikasi Shopee / ShopeePay',
-            ],
+        $paymentInfo = [
+            'type'       => 'ewallet',
+            'channel'    => 'DANA',
+            'label'      => 'Nomor Tujuan DANA',
+            'nomor'      => '089512934970',
+            'atas_nama'  => 'Rivel Rinaldo',
+            'keterangan' => 'Aplikasi DANA (Kirim Uang)',
         ];
-
-        $channelKey = match ($order->payment_channel) {
-            'bca_va'     => 'bca',
-            'bni_va'     => 'bni',
-            'bri_va'     => 'bri',
-            'mandiri_va' => 'mandiri',
-            default      => $order->payment_channel,
-        };
-
-        if (! isset($destinations[$channelKey])) {
-            $channelKey = $order->metode_pembayaran === 'ewallet' ? 'dana' : 'bca';
-        }
-
-        $paymentInfo = $destinations[$channelKey];
 
         return view('pages.pelanggan.pembayaran', compact('order', 'paymentInfo'));
     }
@@ -186,16 +114,43 @@ class OrderController extends Controller
     }
 
     /**
-     * Proses unggah bukti pembayaran transfer bank
+     * Kembalikan pesanan yang belum dibayar dari halaman Pembayaran (Tahap 3)
+     * ke halaman Alamat & Pengiriman (Tahap 2).
+     */
+    public function backToCheckout($kode_order)
+    {
+        $user = Auth::user();
+        $order = Order::with('items')
+            ->where('kode_order', $kode_order)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        if ($order->status !== 'menunggu_pembayaran' || !empty($order->bukti_bayar)) {
+            return redirect()->route('pesanan.detail', $order->kode_order)
+                ->with('info', 'Pesanan ini tidak dapat dikembalikan ke tahap checkout karena sudah diproses atau memiliki bukti pembayaran.');
+        }
+
+        try {
+            $this->orderService->returnUnpaidOrderToCart($order, $user);
+
+            return redirect()->route('checkout')
+                ->with('info', 'Pesanan dikembalikan ke tahap Alamat & Pengiriman. Silakan periksa atau ubah pilihan Anda.');
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Proses unggah bukti pembayaran E-Wallet DANA
      */
     public function uploadBuktiBayar(Request $request, $kode_order)
     {
         $request->validate([
             'bukti_bayar' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
-            'bukti_bayar.required' => 'Pilih file foto bukti transfer terlebih dahulu.',
-            'bukti_bayar.image'    => 'File bukti transfer harus berupa gambar.',
-            'bukti_bayar.mimes'    => 'Format gambar bukti transfer harus JPG, PNG, atau WEBP.',
+            'bukti_bayar.required' => 'Pilih file foto bukti pembayaran terlebih dahulu.',
+            'bukti_bayar.image'    => 'File bukti pembayaran harus berupa gambar.',
+            'bukti_bayar.mimes'    => 'Format gambar bukti pembayaran harus JPG, PNG, atau WEBP.',
             'bukti_bayar.max'      => 'Ukuran foto maksimal adalah 2 MB.',
         ]);
 
